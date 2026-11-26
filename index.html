@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0d0914" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>مكتبتي | MyWatchHub</title>
+
+  <!-- خط ثمانية (IBM Plex Sans Arabic) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"IBM Plex Sans Arabic"', 'sans-serif'] },
+          colors: {
+            bgMain: '#0d0914',
+            bgCard: '#171124',
+            bgElevated: '#211834',
+            purplePrimary: '#8b5cf6',
+            purpleLight: '#c4b5fd',
+            purpleGlow: '#a78bfa'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { background-color: #0d0914; color: #f3effb; font-family: 'IBM Plex Sans Arabic', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d0914; }
+    ::-webkit-scrollbar-thumb { background: #2e2247; border-radius: 999px; }
+    .glass { background: rgba(23, 17, 36, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(167, 139, 250, 0.14); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-purplePrimary selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. إعدادات الربط (الصقي بيانات Firebase ومفتاح YouTube هنا فقط)      -->
+  <!-- ===================================================================== -->
+  <script>
+    const APP_CONFIG = {
+      firebaseConfig: {
+        apiKey: "PUT_YOUR_FIREBASE_API_KEY",
+        authDomain: "PUT_YOUR_PROJECT_ID.firebaseapp.com",
+        projectId: "PUT_YOUR_PROJECT_ID",
+        storageBucket: "PUT_YOUR_PROJECT_ID.appspot.com",
+        messagingSenderId: "PUT_YOUR_SENDER_ID",
+        appId: "PUT_YOUR_APP_ID"
+      },
+      youtubeApiKey: "PUT_YOUR_YOUTUBE_DATA_API_KEY"
+    };
+  </script>
+
+  <!-- ==================== شاشة تسجيل الدخول ==================== -->
+  <div id="loginView" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-bgMain">
+    <div class="glass w-full max-w-sm rounded-2xl p-7 shadow-2xl shadow-purple-950/40">
+      <div class="w-12 h-12 rounded-xl bg-purplePrimary/20 border border-purplePrimary/40 flex items-center justify-center mb-5 text-purpleLight">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <h1 class="text-xl font-bold text-white mb-1">مكتبتي الخاصة</h1>
+      <p class="text-xs text-purpleLight/70 mb-6">سجلي الدخول بحسابك لمتابعة برامجك وإحصائياتك</p>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs text-purpleLight mb-1.5">البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" required placeholder="name@example.com"
+            class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" dir="ltr" />
+        </div>
+        <div>
+          <label class="block text-xs text-purpleLight mb-1.5">كلمة المرور</label>
+          <input id="loginPassword" type="password" required placeholder="••••••••"
+            class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" dir="ltr" />
+        </div>
+        <p id="loginError" class="text-xs text-rose-400 hidden"></p>
+        <button type="submit" id="loginBtn"
+          class="w-full rounded-xl bg-purplePrimary hover:bg-purple-500 transition py-2.5 text-sm font-semibold text-white shadow-lg shadow-purplePrimary/25">
+          دخول
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== التطبيق الرئيسي ==================== -->
+  <div id="appShell" class="hidden flex-1 flex flex-col">
+    <!-- الهيدر -->
+    <header class="sticky top-0 z-30 glass border-b border-purple-500/15">
+      <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-purplePrimary/20 border border-purplePrimary/40 flex items-center justify-center text-purpleLight">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          </div>
+          <span class="font-bold text-base tracking-tight text-white">مكتبتي</span>
+        </div>
+
+        <!-- التنقل -->
+        <nav class="flex items-center gap-1 bg-bgMain/80 p-1 rounded-xl border border-purple-500/15">
+          <button data-tab="shows" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white">برامجي</button>
+          <button data-tab="stats" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإحصائيات</button>
+          <button data-tab="manage" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإدارة</button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button id="refreshAllBtn" title="تحديث القنوات واللستات من يوتيوب"
+            class="p-2 rounded-xl bg-bgElevated hover:bg-purplePrimary/20 text-purpleLight border border-purple-500/15 transition">
+            <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
+          <button id="logoutBtn" title="تسجيل خروج"
+            class="p-2 rounded-xl bg-bgElevated hover:bg-rose-500/20 text-purpleLight/70 hover:text-rose-300 border border-purple-500/15 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+      <!-- 1. تبويب البرامج (المستطيلات) -->
+      <section id="tab-shows" class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button data-cat="ALL" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-purplePrimary text-white">الكل</button>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-purpleLight/60">
+            <span id="autoSyncBadge">تحديث يومي 12:00 ص</span>
+            <span id="showsCount"></span>
+          </div>
+        </div>
+
+        <div id="showsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+          <!-- تُملأ تلقائياً -->
+        </div>
+
+        <div id="emptyShowsState" class="hidden text-center py-16 glass rounded-2xl">
+          <p class="text-sm text-purpleLight/80 mb-3">لا توجد برامج أو قوائم مضافة بعد</p>
+          <button onclick="switchTab('manage')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
+            + أضيفي أول برنامج أو قائمة
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. شاشة استعراض حلقات برنامج أو قائمة محددة -->
+      <section id="tab-show-detail" class="hidden space-y-5">
+        <div class="flex items-center justify-between gap-3">
+          <button onclick="switchTab('shows')" class="flex items-center gap-1.5 text-xs text-purpleLight hover:text-white bg-bgElevated px-3 py-2 rounded-xl border border-purple-500/15">
+            <span>→</span> رجوع للبرامج
+          </button>
+          <div class="text-left">
+            <h2 id="detailShowTitle" class="text-base font-bold text-white"></h2>
+            <p id="detailShowMeta" class="text-xs text-purpleLight/70"></p>
+          </div>
+        </div>
+
+        <div id="episodesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- حلقات البرنامج -->
+        </div>
+      </section>
+
+      <!-- 3. تبويب الإحصائيات (Dashboard) -->
+      <section id="tab-stats" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">إحصائيات المشاهدة</h2>
+            <p class="text-xs text-purpleLight/70">تحليل عاداتك وأوقات مشاهدتك الفعلية</p>
+          </div>
+          <div class="flex items-center gap-1 bg-bgCard p-1 rounded-xl border border-purple-500/15">
+            <button data-range="week" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-purplePrimary text-white">أسبوع</button>
+            <button data-range="month" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium text-purpleLight/70 hover:text-white">شهر</button>
+            <button data-range="year" class="range-btn px-3 py-1.5 rounded-lg text-xs font-medium text-purpleLight/70 hover:text-white">سنة</button>
+          </div>
+        </div>
+
+        <!-- بطاقات الملخص -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="glass rounded-2xl p-4">
+            <p class="text-xs text-purpleLight/70 mb-1">إجمالي وقت المشاهدة</p>
+            <p id="statTotalTime" class="text-xl font-bold text-white">0 دقيقة</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-xs text-purpleLight/70 mb-1">أكثر تصنيف مشاهدة</p>
+            <p id="statTopCategory" class="text-xl font-bold text-purpleLight">—</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-xs text-purpleLight/70 mb-1">أكثر ساعة مشاهدة</p>
+            <p id="statTopHour" class="text-xl font-bold text-white">—</p>
+          </div>
+          <div class="glass rounded-2xl p-4">
+            <p class="text-xs text-purpleLight/70 mb-1">أكثر يوم في الأسبوع</p>
+            <p id="statTopDay" class="text-xl font-bold text-purpleLight">—</p>
+          </div>
+        </div>
+
+        <!-- الرسوم البيانية -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="glass rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">المشاهدة حسب التصنيف</h3>
+            <div id="chartCategories" class="space-y-3 text-xs"></div>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">المشاهدة حسب أيام الأسبوع</h3>
+            <div id="chartDays" class="space-y-2.5 text-xs"></div>
+          </div>
+          <div class="glass rounded-2xl p-5">
+            <h3 class="text-sm font-semibold text-white mb-4">ذروة ساعات المشاهدة</h3>
+            <div id="chartHours" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. تبويب الإدارة (Manage) -->
+      <section id="tab-manage" class="hidden space-y-6">
+        <!-- أ: إضافة قناة أو قائمة تشغيل يوتيوب -->
+        <div class="glass rounded-2xl p-5">
+          <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
+          <p class="text-xs text-purpleLight/70 mb-4">ضعي رابط القناة أو اللستة، وإذا كانت القناة تحتوي أكثر من برنامج يمكنك كتابة اسم البرنامج لفلترة حلقاته فقط.</p>
+
+          <form id="addShowForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">اسم البرنامج المخصص *</label>
+              <input id="showNameInput" type="text" required placeholder="مثال: بودكاست فنجان"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">التصنيف *</label>
+              <input id="showCategoryInput" type="text" required placeholder="مثال: بودكاست، تقنية، وثائقيات"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">رابط القناة أو البلاي ليست في يوتيوب *</label>
+              <input id="showUrlInput" type="url" required placeholder="https://www.youtube.com/@handle أو رابط playlist"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" dir="ltr" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">فلترة اسم البرنامج من القناة (اختياري)</label>
+              <input id="showFilterInput" type="text" placeholder="اتركيه فارغاً لكل القناة، أو اكتبي مثلاً: فنجان"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            </div>
+
+            <div class="md:col-span-2 flex items-center justify-between gap-3 pt-1">
+              <span id="addShowStatus" class="text-xs text-purpleLight"></span>
+              <button type="submit" id="addShowBtn"
+                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white shadow-lg shadow-purplePrimary/20">
+                + حفظ وجلب الحلقات
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ب: إضافة قائمة مخصصة من روابط فيديوهات تختارينها -->
+        <div class="glass rounded-2xl p-5">
+          <h2 class="text-base font-bold text-white mb-1">إضافة قائمة مخصصة (تجميع فيديوهات بروابطها)</h2>
+          <p class="text-xs text-purpleLight/70 mb-4">حددي اسم القائمة وتصنيفها والصقي روابط الفيديوهات التي تبغين تجميعها معاً (كل رابط في سطر أو مفصول بمسافة).</p>
+
+          <form id="addCustomListForm" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">اسم القائمة *</label>
+                <input id="customListNameInput" type="text" required placeholder="مثال: مختارات نهاية الأسبوع"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">التصنيف *</label>
+                <input id="customListCategoryInput" type="text" required placeholder="مثال: مختارات، تعليم، وثائقيات"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">روابط فيديوهات يوتيوب *</label>
+              <textarea id="customListUrlsInput" rows="4" required placeholder="https://youtu.be/xxxxx&#10;https://www.youtube.com/watch?v=yyyyy"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" dir="ltr"></textarea>
+            </div>
+
+            <div class="flex items-center justify-between gap-3">
+              <span id="addCustomListStatus" class="text-xs text-purpleLight"></span>
+              <button type="submit" id="addCustomListBtn"
+                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white shadow-lg shadow-purplePrimary/20">
+                + إنشاء القائمة المخصصة
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- ج: قائمة البرامج والقوائم المضافة -->
+        <div class="glass rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-white mb-4">البرامج والقوائم المضافة حالياً</h3>
+          <div id="manageShowsList" class="divide-y divide-purple-500/10"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== نافذة مشغل الفيديو المدمج ==================== -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md">
+    <div class="glass w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col">
+      <div class="px-4 py-3 flex items-center justify-between border-b border-purple-500/15">
+        <div class="min-w-0">
+          <p id="playerShowName" class="text-[11px] text-purpleLight"></p>
+          <h3 id="playerVideoTitle" class="text-sm font-bold text-white truncate"></h3>
+        </div>
+        <button onclick="closePlayerModal()" class="px-3 py-1.5 rounded-lg bg-bgElevated hover:bg-rose-500/20 text-xs text-purpleLight hover:text-white">
+          إغلاق وحفظ ✕
+        </button>
+      </div>
+      <div class="aspect-video w-full bg-black">
+        <div id="ytPlayerContainer" class="w-full h-full"></div>
+      </div>
+      <div class="px-4 py-2.5 bg-bgMain/80 flex items-center justify-between text-xs text-purpleLight/80">
+        <span id="playerProgressText">يتم حفظ تقدم المشاهدة تلقائياً...</span>
+        <button id="markCompletedBtn" class="text-purpleLight hover:underline">تحديد كمكتمل ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <!-- Firebase SDK + منطق التطبيق -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, getDocs, deleteDoc, addDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const app = initializeApp(APP_CONFIG.firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let shows = [];
+    let progressMap = {}; // videoId -> { seconds, duration, percent, completed }
+    let watchLogs = [];   // [{ category, seconds, timestamp }]
+    let activeCategory = "ALL";
+    let activeStatRange = "week";
+    let selectedShowId = null;
+
+    // مشغل يوتيوب
+    let ytPlayer = null;
+    let activeVideo = null;
+    let progressTimer = null;
+
+    const loginView = document.getElementById("loginView");
+    const appShell = document.getElementById("appShell");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        loginView.classList.add("hidden");
+        appShell.classList.remove("hidden");
+        await loadAllUserData();
+        startMidnightAutoSyncWatcher();
+      } else {
+        currentUser = null;
+        loginView.classList.remove("hidden");
+        appShell.classList.add("hidden");
+      }
+    });
+
+    // تسجيل الدخول
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginBtn");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "جاري الدخول...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "تأكدي من البريد الإلكتروني وكلمة المرور وإعدادات Firebase.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
+
+    // تحميل البيانات من Firestore
+    async function loadAllUserData() {
+      const uid = currentUser.uid;
+      const showsSnap = await getDocs(collection(db, `users/${uid}/shows`));
+      shows = showsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      const progSnap = await getDocs(collection(db, `users/${uid}/progress`));
+      progressMap = {};
+      progSnap.forEach(d => { progressMap[d.id] = d.data(); });
+
+      const logsSnap = await getDocs(collection(db, `users/${uid}/watchLogs`));
+      watchLogs = logsSnap.docs.map(d => d.data());
+
+      renderCategoryFilters();
+      renderShowsGrid();
+      renderManageList();
+      renderStats();
+    }
+
+    // التنقل بين التبويبات
+    window.switchTab = function(tabName) {
+      ["shows", "show-detail", "stats", "manage"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add("hidden");
+      });
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName || (tabName === "show-detail" && btn.dataset.tab === "shows");
+        btn.className = isTarget
+          ? "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white"
+          : "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white";
+      });
+
+      if (tabName === "stats") renderStats();
+    };
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // استخراج معرف البلاي ليست (أو قناة) بدقة
+    async function resolvePlaylistIdFromUrl(url) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const parsed = new URL(url.trim());
+      const listParam = parsed.searchParams.get("list");
+      if (listParam) return listParam;
+
+      const pathParts = parsed.pathname.split("/").filter(Boolean);
+      let channelId = null;
+
+      if (pathParts[0] === "channel" && pathParts[1]?.startsWith("UC")) {
+        channelId = pathParts[1];
+      }
+
+      if (!channelId) {
+        const handleRaw = pathParts.find(p => p.startsWith("@")) || pathParts[0] || "";
+        const cleanHandle = handleRaw.replace(/^@/, "");
+
+        // محاولة 1: forHandle المباشرة في YouTube Data API v3
+        if (handleRaw.startsWith("@")) {
+          const handleRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&forHandle=${encodeURIComponent(cleanHandle)}&key=${apiKey}`);
+          const handleData = await handleRes.json();
+          if (handleData.error) throw new Error(handleData.error.message);
+          const uploads = handleData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+          if (uploads) return uploads;
+        }
+
+        // محاولة 2: بحث عن القناة بالاسم/المعرف
+        const queryText = cleanHandle || parsed.pathname;
+        const searchRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=channel&q=${encodeURIComponent(queryText)}&maxResults=3&key=${apiKey}`);
+        const searchData = await searchRes.json();
+        if (searchData.error) throw new Error(searchData.error.message);
+
+        const matched = searchData.items?.find(it =>
+          it.snippet?.customUrl?.toLowerCase() === `@${cleanHandle.toLowerCase()}`
+        ) || searchData.items?.[0];
+
+        channelId = matched?.snippet?.channelId;
+      }
+
+      if (!channelId) throw new Error("لم يتم العثور على القناة من الرابط المدخل.");
+
+      const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}&key=${apiKey}`);
+      const chData = await chRes.json();
+      if (chData.error) throw new Error(chData.error.message);
+
+      const uploadsId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+      if (!uploadsId) throw new Error("تعذر الوصول لقائمة الفيديوهات للقناة.");
+      return uploadsId;
+    }
+
+    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "") {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const maxFetch = titleFilter ? 50 : 25;
+      const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=${maxFetch}&key=${apiKey}`);
+      const plData = await plRes.json();
+      if (plData.error) throw new Error(plData.error.message);
+
+      let episodes = (plData.items || [])
+        .filter(item => item.snippet?.resourceId?.videoId && item.snippet.title !== "Private video" && item.snippet.title !== "Deleted video")
+        .map(item => ({
+          videoId: item.snippet.resourceId.videoId,
+          title: item.snippet.title,
+          thumbnail: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || "",
+          publishedAt: item.snippet.publishedAt
+        }));
+
+      if (titleFilter.trim()) {
+        const keyword = titleFilter.trim().toLowerCase();
+        episodes = episodes.filter(ep => ep.title.toLowerCase().includes(keyword));
+      }
+
+      if (episodes.length === 0) {
+        throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في آخر الفيديوهات.` : "لا توجد فيديوهات متاحة.");
+      }
+
+      return episodes;
+    }
+
+    // استخراج معرفات الفيديوهات من روابط متعددة للقائمة المخصصة
+    function extractVideoIdsFromText(rawText) {
+      const urlRegex = /(https?:\/\/[^\s,]+)/gi;
+      const matches = rawText.match(urlRegex) || rawText.split(/[\s,\n]+/);
+      const ids = [];
+
+      for (const token of matches) {
+        const cleaned = token.trim();
+        if (!cleaned) continue;
+        let id = null;
+        try {
+          const u = new URL(cleaned);
+          if (u.hostname.includes("youtu.be")) {
+            id = u.pathname.split("/").filter(Boolean)[0];
+          } else if (u.searchParams.get("v")) {
+            id = u.searchParams.get("v");
+          } else {
+            const parts = u.pathname.split("/").filter(Boolean);
+            const idx = parts.findIndex(p => ["shorts", "embed", "live", "v"].includes(p));
+            if (idx !== -1 && parts[idx + 1]) id = parts[idx + 1];
+          }
+        } catch {
+          if (/^[a-zA-Z0-9_-]{11}$/.test(cleaned)) id = cleaned;
+        }
+        if (id && !ids.includes(id)) ids.push(id);
+      }
+      return ids;
+    }
+
+    async function fetchVideosDetailsByIds(videoIds) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const episodes = [];
+      for (let i = 0; i < videoIds.length; i += 50) {
+        const chunk = videoIds.slice(i, i + 50).join(",");
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        for (const item of (data.items || [])) {
+          episodes.push({
+            videoId: item.id,
+            title: item.snippet?.title || "فيديو يوتيوب",
+            thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+            publishedAt: item.snippet?.publishedAt || new Date().toISOString()
+          });
+        }
+      }
+      return episodes;
+    }
+
+    // إضافة برنامج جديد (قناة أو بلاي ليست)
+    document.getElementById("addShowForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("showNameInput").value.trim();
+      const category = document.getElementById("showCategoryInput").value.trim();
+      const url = document.getElementById("showUrlInput").value.trim();
+      const filterKeyword = document.getElementById("showFilterInput").value.trim();
+      const statusEl = document.getElementById("addShowStatus");
+      const btn = document.getElementById("addShowBtn");
+
+      btn.disabled = true;
+      statusEl.textContent = "جاري جلب الفيديوهات من يوتيوب...";
+      try {
+        const playlistId = await resolvePlaylistIdFromUrl(url);
+        const episodes = await fetchEpisodesByPlaylistId(playlistId, filterKeyword);
+        const newShow = {
+          name,
+          category,
+          url,
+          playlistId,
+          sourceType: "youtube",
+          filterKeyword,
+          episodes,
+          updatedAt: Date.now()
+        };
+        const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newShow);
+        shows.unshift({ id: docRef.id, ...newShow });
+
+        e.target.reset();
+        statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
+        renderCategoryFilters();
+        renderShowsGrid();
+        renderManageList();
+      } catch (err) {
+        statusEl.textContent = "خطأ: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // إضافة قائمة مخصصة من روابط الفيديوهات
+    document.getElementById("addCustomListForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("customListNameInput").value.trim();
+      const category = document.getElementById("customListCategoryInput").value.trim();
+      const rawUrls = document.getElementById("customListUrlsInput").value;
+      const statusEl = document.getElementById("addCustomListStatus");
+      const btn = document.getElementById("addCustomListBtn");
+
+      const videoIds = extractVideoIdsFromText(rawUrls);
+      if (videoIds.length === 0) {
+        statusEl.textContent = "لم يتم العثور على روابط فيديوهات صالحة في النص.";
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = `جاري جلب بيانات ${videoIds.length} فيديو...`;
+      try {
+        const episodes = await fetchVideosDetailsByIds(videoIds);
+        if (episodes.length === 0) throw new Error("تعذر جلب بيانات الفيديوهات المدخلة.");
+
+        const newList = {
+          name,
+          category,
+          sourceType: "custom",
+          episodes,
+          updatedAt: Date.now()
+        };
+        const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newList);
+        shows.unshift({ id: docRef.id, ...newList });
+
+        e.target.reset();
+        statusEl.textContent = `تم إنشاء القائمة "${name}" وتجميع ${episodes.length} فيديو بنجاح!`;
+        renderCategoryFilters();
+        renderShowsGrid();
+        renderManageList();
+      } catch (err) {
+        statusEl.textContent = "خطأ: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // دالة تحديث البرامج من يوتيوب (تُستخدم يدوياً وتلقائياً الساعة 12:00 ص)
+    async function syncYoutubeShows(showAlertOnError = true) {
+      const icon = document.getElementById("refreshIcon");
+      icon.classList.add("animate-spin");
+      try {
+        for (const show of shows) {
+          if (show.sourceType === "custom") continue;
+          let pid = show.playlistId;
+          if (!pid && show.url) {
+            pid = await resolvePlaylistIdFromUrl(show.url);
+            show.playlistId = pid;
+          }
+          if (!pid) continue;
+
+          const episodes = await fetchEpisodesByPlaylistId(pid, show.filterKeyword || "");
+          show.episodes = episodes;
+          show.updatedAt = Date.now();
+          await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show);
+        }
+        renderShowsGrid();
+        renderManageList();
+        if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+          openShowDetail(selectedShowId);
+        }
+      } catch (err) {
+        if (showAlertOnError) alert("حدث خطأ أثناء التحديث: " + err.message);
+      } finally {
+        icon.classList.remove("animate-spin");
+      }
+    }
+
+    document.getElementById("refreshAllBtn").addEventListener("click", () => syncYoutubeShows(true));
+
+    // مراقب التحديث التلقائي اليومي الساعة 12:00 منتصف الليل (عندما يكون الموقع مفتوحاً)
+    function startMidnightAutoSyncWatcher() {
+      setInterval(() => {
+        const now = new Date();
+        const todayKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+        const lastSyncKey = localStorage.getItem("mywatchhub_last_midnight_sync");
+        if (now.getHours() === 0 && now.getMinutes() === 0 && lastSyncKey !== todayKey) {
+          localStorage.setItem("mywatchhub_last_midnight_sync", todayKey);
+          syncYoutubeShows(false);
+        }
+      }, 60000);
+    }
+
+    // عرض فلاتر التصنيفات
+    function renderCategoryFilters() {
+      const cats = ["ALL", ...new Set(shows.map(s => s.category).filter(Boolean))];
+      const container = document.getElementById("categoryFilters");
+      container.innerHTML = cats.map(c => {
+        const active = c === activeCategory;
+        return `<button data-cat="${c}" class="cat-pill whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+          active ? "bg-purplePrimary text-white" : "bg-bgCard text-purpleLight/70 hover:text-white border border-purple-500/15"
+        }">${c === "ALL" ? "الكل" : c}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryFilters();
+          renderShowsGrid();
+        });
+      });
+    }
+
+    // عرض شبكة المستطيلات (الاسم والتصنيف ظاهر افتراضياً، ويختفي عند تمرير الفارة)
+    function renderShowsGrid() {
+      const grid = document.getElementById("showsGrid");
+      const empty = document.getElementById("emptyShowsState");
+      const filtered = activeCategory === "ALL" ? shows : shows.filter(s => s.category === activeCategory);
+      document.getElementById("showsCount").textContent = `${filtered.length} عنصر`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = filtered.map(show => {
+        const latest = show.episodes?.[0] || {};
+        const prog = progressMap[latest.videoId];
+        const isNew = !prog || (!prog.completed && (prog.percent || 0) < 5);
+
+        return `
+          <div onclick="openShowDetail('${show.id}')"
+            class="group relative aspect-video rounded-xl overflow-hidden bg-bgCard border border-purple-500/20 cursor-pointer shadow-md hover:border-purplePrimary transition">
+            <img src="${latest.thumbnail || ''}" alt="${show.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${isNew ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-purplePrimary ring-4 ring-bgMain/70"></span>` : ""}
+            <!-- ظاهر افتراضياً ويختفي عند تمرير الماوس -->
+            <div class="absolute inset-0 bg-gradient-to-t from-bgMain via-bgMain/70 to-transparent opacity-100 group-hover:opacity-0 transition-opacity duration-200 flex flex-col justify-end p-3 pointer-events-none">
+              <span class="text-[10px] text-purpleLight font-medium">${show.category}</span>
+              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-1">${show.name}</h3>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // استعراض جميع حلقات البرنامج أو القائمة وحالة المشاهدة
+    window.openShowDetail = function(showId) {
+      const show = shows.find(s => s.id === showId);
+      if (!show) return;
+      selectedShowId = showId;
+      const typeLabel = show.sourceType === "custom" ? "قائمة مخصصة" : "قناة/لستة";
+      document.getElementById("detailShowTitle").textContent = show.name;
+      document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${show.episodes?.length || 0} فيديو${show.filterKeyword ? ` (فلتر: ${show.filterKeyword})` : ""}`;
+
+      const list = document.getElementById("episodesList");
+      list.innerHTML = (show.episodes || []).map(ep => {
+        const p = progressMap[ep.videoId] || { percent: 0, completed: false };
+        const pct = p.completed ? 100 : Math.round(p.percent || 0);
+        let badge = `<span class="text-[11px] px-2 py-0.5 rounded-md bg-purplePrimary/20 text-purpleLight">جديد</span>`;
+        if (p.completed || pct >= 90) {
+          badge = `<span class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300">تمت المشاهدة ✓</span>`;
+        } else if (pct > 0) {
+          badge = `<span class="text-[11px] px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300">شاهدتِ ${pct}%</span>`;
+        }
+
+        return `
+          <div onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'
+            class="glass rounded-2xl overflow-hidden cursor-pointer hover:border-purplePrimary/50 transition flex flex-col">
+            <div class="relative aspect-video bg-black">
+              <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+              <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
+                <div class="h-full bg-purplePrimary" style="width: ${pct}%"></div>
+              </div>
+            </div>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+              <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed">${ep.title}</h4>
+              <div class="flex items-center justify-between">
+                ${badge}
+                <span class="text-[11px] text-purpleLight/50">${new Date(ep.publishedAt).toLocaleDateString("ar-SA")}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      switchTab("show-detail");
+    };
+
+    // مشغل يوتيوب وحفظ التقدم وجلسات الإحصائيات
+    window.openPlayerModal = function(show, episode) {
+      activeVideo = { show, episode };
+      document.getElementById("playerShowName").textContent = `${show.name} • ${show.category}`;
+      document.getElementById("playerVideoTitle").textContent = episode.title;
+
+      const modal = document.getElementById("playerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const saved = progressMap[episode.videoId];
+      const startSeconds = (saved && !saved.completed && saved.seconds) ? Math.floor(saved.seconds) : 0;
+
+      if (ytPlayer) {
+        ytPlayer.destroy();
+      }
+
+      ytPlayer = new YT.Player("ytPlayerContainer", {
+        videoId: episode.videoId,
+        playerVars: { autoplay: 1, start: startSeconds, rel: 0, modestbranding: 1 },
+        events: {
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              startProgressTracking();
+            } else {
+              stopProgressTracking();
+              saveCurrentProgress(event.data === YT.PlayerState.ENDED);
+            }
+          }
+        }
+      });
+    };
+
+    function startProgressTracking() {
+      stopProgressTracking();
+      progressTimer = setInterval(() => {
+        saveCurrentProgress(false, 10);
+      }, 10000);
+    }
+
+    function stopProgressTracking() {
+      if (progressTimer) clearInterval(progressTimer);
+      progressTimer = null;
+    }
+
+    async function saveCurrentProgress(forceComplete = false, watchedDeltaSeconds = 0) {
+      if (!ytPlayer || !activeVideo || !currentUser || typeof ytPlayer.getCurrentTime !== "function") return;
+      const current = ytPlayer.getCurrentTime() || 0;
+      const duration = ytPlayer.getDuration() || 1;
+      const percent = forceComplete ? 100 : Math.min(100, Math.round((current / duration) * 100));
+      const completed = forceComplete || percent >= 90;
+
+      const record = { seconds: current, duration, percent, completed, updatedAt: Date.now() };
+      progressMap[activeVideo.episode.videoId] = record;
+
+      document.getElementById("playerProgressText").textContent = completed
+        ? "مكتمل (100%)"
+        : `تم الحفظ عند ${formatSeconds(current)} (${percent}%)`;
+
+      await setDoc(doc(db, `users/${currentUser.uid}/progress/${activeVideo.episode.videoId}`), record);
+
+      if (watchedDeltaSeconds > 0) {
+        const logEntry = {
+          category: activeVideo.show.category,
+          seconds: watchedDeltaSeconds,
+          timestamp: Date.now()
+        };
+        watchLogs.push(logEntry);
+        await addDoc(collection(db, `users/${currentUser.uid}/watchLogs`), logEntry);
+      }
+    }
+
+    document.getElementById("markCompletedBtn").addEventListener("click", () => saveCurrentProgress(true, 0));
+
+    window.closePlayerModal = async function() {
+      stopProgressTracking();
+      await saveCurrentProgress(false, 0);
+      if (ytPlayer) { ytPlayer.destroy(); ytPlayer = null; }
+      const modal = document.getElementById("playerModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      renderShowsGrid();
+      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(selectedShowId);
+      }
+    };
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    // إدارة البرامج والقوائم (حذف)
+    function renderManageList() {
+      const list = document.getElementById("manageShowsList");
+      if (shows.length === 0) {
+        list.innerHTML = `<p class="text-xs text-purpleLight/60 py-4">لا توجد برامج أو قوائم مضافة.</p>`;
+        return;
+      }
+      list.innerHTML = shows.map(s => {
+        const badge = s.sourceType === "custom" ? "قائمة مخصصة" : "يوتيوب";
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-white">
+                ${s.name}
+                <span class="text-xs font-normal text-purpleLight">(${s.category})</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purplePrimary/15 text-purpleLight mr-1">${badge}</span>
+              </p>
+              <p class="text-xs text-purpleLight/60">${s.episodes?.length || 0} فيديو ${s.filterKeyword ? `• فلتر: "${s.filterKeyword}"` : ""}</p>
+            </div>
+            <button onclick="deleteShow('${s.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs">
+              حذف
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.deleteShow = async function(showId) {
+      if (!confirm("هل تريدين حذف هذا العنصر من مكتبتك؟")) return;
+      await deleteDoc(doc(db, `users/${currentUser.uid}/shows/${showId}`));
+      shows = shows.filter(s => s.id !== showId);
+      renderCategoryFilters();
+      renderShowsGrid();
+      renderManageList();
+    };
+
+    // الداش بورد والإحصائيات
+    document.querySelectorAll(".range-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStatRange = btn.dataset.range;
+        document.querySelectorAll(".range-btn").forEach(b => {
+          b.className = b === btn
+            ? "range-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-purplePrimary text-white"
+            : "range-btn px-3 py-1.5 rounded-lg text-xs font-medium text-purpleLight/70 hover:text-white";
+        });
+        renderStats();
+      });
+    });
+
+    function renderStats() {
+      const now = Date.now();
+      const rangeMs = activeStatRange === "week" ? 7 * 86400000
+        : activeStatRange === "month" ? 30 * 86400000
+        : 365 * 86400000;
+
+      const filteredLogs = watchLogs.filter(l => (now - l.timestamp) <= rangeMs);
+      const totalSeconds = filteredLogs.reduce((acc, l) => acc + (l.seconds || 0), 0);
+      const totalMins = Math.round(totalSeconds / 60);
+      document.getElementById("statTotalTime").textContent = totalMins >= 60
+        ? `${(totalMins / 60).toFixed(1)} ساعة`
+        : `${totalMins} دقيقة`;
+
+      const catTotals = {};
+      const dayTotals = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+      const hourTotals = {};
+
+      filteredLogs.forEach(l => {
+        const mins = (l.seconds || 0) / 60;
+        catTotals[l.category] = (catTotals[l.category] || 0) + mins;
+        const d = new Date(l.timestamp);
+        dayTotals[d.getDay()] += mins;
+        const h = d.getHours();
+        hourTotals[h] = (hourTotals[h] || 0) + mins;
+      });
+
+      const dayNames = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+      const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopCategory").textContent = topCat ? topCat[0] : "—";
+
+      const topDay = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopDay").textContent = (topDay && topDay[1] > 0) ? dayNames[topDay[0]] : "—";
+
+      const topHour = Object.entries(hourTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopHour").textContent = topHour ? formatHourLabel(Number(topHour[0])) : "—";
+
+      renderBarChart("chartCategories", Object.entries(catTotals).sort((a, b) => b[1] - a[1]));
+      renderBarChart("chartDays", dayNames.map((name, idx) => [name, dayTotals[idx]]));
+      renderBarChart("chartHours", Object.entries(hourTotals).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([h, m]) => [formatHourLabel(Number(h)), m]));
+    }
+
+    function formatHourLabel(h) {
+      const period = h >= 12 ? "م" : "ص";
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:00 ${period}`;
+    }
+
+    function renderBarChart(containerId, entries) {
+      const container = document.getElementById(containerId);
+      const maxVal = Math.max(...entries.map(e => e[1]), 1);
+      if (entries.length === 0 || entries.every(e => e[1] === 0)) {
+        container.innerHTML = `<p class="text-purpleLight/50">لا توجد بيانات مشاهدة في هذه الفترة بعد.</p>`;
+        return;
+      }
+      container.innerHTML = entries.map(([label, mins]) => {
+        const pct = Math.round((mins / maxVal) * 100);
+        return `
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-purpleLight">${label}</span>
+              <span class="text-purpleLight/60">${Math.round(mins)} د</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-bgMain overflow-hidden">
+              <div class="h-full bg-purplePrimary rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  </script>
+</body>
+</html>
