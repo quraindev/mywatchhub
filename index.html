@@ -122,7 +122,7 @@
         <div id="showsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
 
         <div id="emptyShowsState" class="hidden text-center py-16 glass rounded-2xl">
-          <p class="text-sm text-purpleLight/80 mb-3">لا توجد برامج أو قوائم مضافة (أو لا توجد حلقات ضمن المدة المحددة)</p>
+          <p class="text-sm text-purpleLight/80 mb-3">لا توجد قنوات أو قوائم متاحة للعرض حالياً</p>
           <button onclick="switchTab('manage')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
             + أضيفي أول برنامج أو قائمة
           </button>
@@ -197,7 +197,7 @@
       <section id="tab-manage" class="hidden space-y-6">
         <div class="glass rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
-          <p class="text-xs text-purpleLight/70 mb-4">ضعي رابط القناة أو اللستة، وحددي الفلترة أو مدة ظهور الفيديوهات حسب رغبتك.</p>
+          <p class="text-xs text-purpleLight/70 mb-4">يعرض لك 10 فيديوهات غير مكتملة تلقائياً، ويمكنك حذف أي فيديو بـ ✕ وتحديث لجلب بدائل جديدة.</p>
 
           <form id="addShowForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -232,6 +232,7 @@
                 <option value="7">آخر أسبوع</option>
                 <option value="30">آخر شهر</option>
                 <option value="180">آخر 6 أشهر</option>
+                <option value="365">آخر سنة</option>
               </select>
             </div>
 
@@ -271,6 +272,7 @@
                   <option value="7">آخر أسبوع</option>
                   <option value="30">آخر شهر</option>
                   <option value="180">آخر 6 أشهر</option>
+                  <option value="365">آخر سنة</option>
                 </select>
               </div>
             </div>
@@ -350,6 +352,7 @@
             <option value="7">آخر أسبوع</option>
             <option value="30">آخر شهر</option>
             <option value="180">آخر 6 أشهر</option>
+            <option value="365">آخر سنة</option>
           </select>
         </div>
 
@@ -498,7 +501,19 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // فلترة الحلقات حسب المدة الزمنية المختارة (0 = الكل، 7 = أسبوع، 30 = شهر، 180 = 6 أشهر)
+    function getVideoPercent(videoId) {
+      const p = progressMap[videoId];
+      if (!p) return 0;
+      if (p.completed) return 100;
+      return Math.min(100, Math.round(p.percent || 0));
+    }
+
+    function isVideoCompleted(videoId) {
+      const p = progressMap[videoId];
+      if (!p) return false;
+      return Boolean(p.completed || getVideoPercent(videoId) >= 90);
+    }
+
     function getFilteredEpisodesByAge(episodes, maxAgeDays) {
       const days = Number(maxAgeDays || 0);
       if (!days) return episodes || [];
@@ -509,6 +524,22 @@
         if (Number.isNaN(pubTime)) return true;
         return pubTime >= cutoff;
       });
+    }
+
+    // إرجاع الفيديوهات الظاهرة للقناة/اللستة:
+    // في القنوات واللستات الجاهزة (youtube): 10 فيديوهات غير مكتملة فقط وغير مخفية، بغض النظر عن المكتملة 100%
+    // في القوائم المخصصة (custom): جميع الفيديوهات غير المخفية ضمن المدة المختارة
+    function getDisplayEpisodesForShow(show) {
+      const byAge = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
+        .filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+
+      if (show.sourceType === "custom") {
+        return byAge;
+      }
+
+      return byAge
+        .filter(ep => !isVideoCompleted(ep.videoId))
+        .slice(0, 10);
     }
 
     async function resolvePlaylistIdFromUrl(url) {
@@ -561,7 +592,7 @@
 
     async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "") {
       const apiKey = APP_CONFIG.youtubeApiKey;
-      const maxFetch = titleFilter ? 50 : 25;
+      const maxFetch = 50;
       const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=${maxFetch}&key=${apiKey}`);
       const plData = await plRes.json();
       if (plData.error) throw new Error(plData.error.message);
@@ -780,11 +811,11 @@
       const grid = document.getElementById("showsGrid");
       const empty = document.getElementById("emptyShowsState");
 
-      // إظهار البرنامج في الشاشة الرئيسية فقط إذا كان لديه فيديوهات ضمن المدة المحددة وغير مخفية
+      // لا تظهر القناة/القائمة في الرئيسية إلا إذا كان لديها فيديوهات متبقية ضمن المدة المختارة
       const visibleShows = shows.filter(s => {
         const catOk = activeCategory === "ALL" || s.category === activeCategory;
         if (!catOk) return false;
-        const eps = getFilteredEpisodesByAge(s.episodes, s.maxAgeDays).filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+        const eps = getDisplayEpisodesForShow(s);
         return eps.length > 0;
       });
 
@@ -798,10 +829,10 @@
       empty.classList.add("hidden");
 
       grid.innerHTML = visibleShows.map(show => {
-        const eps = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays).filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+        const eps = getDisplayEpisodesForShow(show);
         const latest = eps[0] || {};
-        const prog = progressMap[latest.videoId];
-        const isNew = !prog || (!prog.completed && (prog.percent || 0) < 5);
+        const pct = getVideoPercent(latest.videoId);
+        const isNew = !isVideoCompleted(latest.videoId) && pct < 5;
 
         return `
           <div onclick="openShowDetail('${show.id}')"
@@ -817,33 +848,40 @@
       }).join("");
     }
 
-    // استعراض حلقات البرنامج/القائمة: المكتمل يذهب للآخر + دائرة مكتمل 100% أو نسبة المشاهدة + زر ✕ للمكتمل
+    // استعراض الحلقات: في القنوات/اللستات الجاهزة يعرض 10 غير مكتملة فقط، وفي القوائم المخصصة يعرض القائمة مع نقل المكتمل للآخر
     window.openShowDetail = function(showId) {
       const show = shows.find(s => s.id === showId);
       if (!show) return;
       selectedShowId = showId;
-      const typeLabel = show.sourceType === "custom" ? "قائمة مخصصة" : "قناة/لستة";
+      const isCustom = show.sourceType === "custom";
+      const typeLabel = isCustom ? "قائمة مخصصة" : "قناة/لستة (10 غير مكتملة)";
 
-      let eps = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
-        .filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+      let eps = getDisplayEpisodesForShow(show);
 
-      // ترتيب الفيديوهات غير المكتملة أولاً والمكتملة في النهاية مع الحفاظ على الترتيب الأصلي
-      eps = eps.map((ep, idx) => {
-        const p = progressMap[ep.videoId] || { percent: 0, completed: false };
-        const pct = p.completed ? 100 : Math.min(100, Math.round(p.percent || 0));
-        const isDone = Boolean(p.completed || pct >= 90);
-        return { ep, idx, pct, isDone };
-      }).sort((a, b) => {
-        if (a.isDone === b.isDone) return a.idx - b.idx;
-        return a.isDone ? 1 : -1;
-      });
+      if (isCustom) {
+        eps = eps.map((ep, idx) => {
+          const pct = getVideoPercent(ep.videoId);
+          const isDone = isVideoCompleted(ep.videoId);
+          return { ep, idx, pct, isDone };
+        }).sort((a, b) => {
+          if (a.isDone === b.isDone) return a.idx - b.idx;
+          return a.isDone ? 1 : -1;
+        });
+      } else {
+        eps = eps.map((ep, idx) => ({
+          ep,
+          idx,
+          pct: getVideoPercent(ep.videoId),
+          isDone: false
+        }));
+      }
 
       document.getElementById("detailShowTitle").textContent = show.name;
       document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${eps.length} فيديو`;
 
       const list = document.getElementById("episodesList");
       if (eps.length === 0) {
-        list.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن إعدادات هذه القائمة.</div>`;
+        list.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن المدة المختارة.</div>`;
       } else {
         list.innerHTML = eps.map(({ ep, pct, isDone }) => {
           const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
@@ -853,13 +891,12 @@
               <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
                 <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
 
-                ${isDone ? `
-                  <button type="button" title="إخفاء الفيديو من القائمة"
-                    onclick="event.stopPropagation(); hideCompletedVideo('${ep.videoId}')"
-                    class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/85 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
-                    ✕
-                  </button>
-                ` : ""}
+                <!-- زر ✕ لحذف/إخفاء أي فيديو (مكتمل أو غير مكتمل) -->
+                <button type="button" title="إخفاء الفيديو"
+                  onclick="event.stopPropagation(); hideVideoFromList('${ep.videoId}')"
+                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/85 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
+                  ✕
+                </button>
 
                 <!-- شارة دائرية بنسبة المشاهدة أو مكتمل 100% -->
                 <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
@@ -900,7 +937,6 @@
       switchTab("show-detail");
     };
 
-    // تحديد فيديو كمكتمل أو إلغاء الإكمال مباشرة من القائمة
     window.toggleVideoCompleted = async function(videoId, markDone) {
       if (!currentUser) return;
       const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false, hiddenFromList: false };
@@ -917,14 +953,12 @@
       if (selectedShowId) openShowDetail(selectedShowId);
     };
 
-    // إخفاء الفيديو المكتمل عند الضغط على ✕ أعلى يسار الصورة
-    window.hideCompletedVideo = async function(videoId) {
+    // إخفاء أي فيديو (مكتمل أو غير مكتمل) عند الضغط على ✕
+    window.hideVideoFromList = async function(videoId) {
       if (!currentUser) return;
-      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 100, completed: true };
+      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false };
       const updated = {
         ...prev,
-        completed: true,
-        percent: 100,
         hiddenFromList: true,
         updatedAt: Date.now()
       };
@@ -934,7 +968,6 @@
       if (selectedShowId) openShowDetail(selectedShowId);
     };
 
-    // نافذة تعديل البرنامج أو القائمة المخصصة
     window.openEditShowModal = function(showId) {
       const show = shows.find(s => s.id === showId);
       if (!show) return;
@@ -1038,7 +1071,6 @@
       }
     });
 
-    // مشغل يوتيوب وحفظ التقدم وجلسات الإحصائيات
     window.openPlayerModal = function(show, episode) {
       isPlayerOpen = true;
       activeVideo = { show, episode };
@@ -1147,6 +1179,7 @@
       if (d === 7) return "آخر أسبوع";
       if (d === 30) return "آخر شهر";
       if (d === 180) return "آخر 6 أشهر";
+      if (d === 365) return "آخر سنة";
       return "الكل";
     }
 
@@ -1158,6 +1191,7 @@
       }
       list.innerHTML = shows.map(s => {
         const badge = s.sourceType === "custom" ? "قائمة مخصصة" : "يوتيوب";
+        const visibleCount = getDisplayEpisodesForShow(s).length;
         return `
           <div class="py-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -1167,7 +1201,7 @@
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-purplePrimary/15 text-purpleLight mr-1">${badge}</span>
               </p>
               <p class="text-xs text-purpleLight/60">
-                ${s.episodes?.length || 0} فيديو • المدة: ${getAgeLabel(s.maxAgeDays)}
+                ${visibleCount} متاح حالياً • المدة: ${getAgeLabel(s.maxAgeDays)}
                 ${s.filterKeyword ? ` • فلتر: "${s.filterKeyword}"` : ""}
               </p>
             </div>
