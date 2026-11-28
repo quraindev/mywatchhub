@@ -4,8 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0d0914" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مكتبتي" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23171124'/%3E%3Cpolygon points='25,19 46,32 25,45' fill='%23c4b5fd'/%3E%3C/svg%3E" />
   <title>مكتبتي | MyWatchHub</title>
 
   <!-- خط ثمانية (IBM Plex Sans Arabic) -->
@@ -142,6 +146,13 @@
         </div>
 
         <div id="episodesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div id="detailFooterBar" class="pt-2 flex items-center justify-center">
+          <button id="detailManageBtn" type="button"
+            class="px-5 py-2.5 rounded-xl bg-bgElevated hover:bg-purplePrimary/25 text-purpleLight hover:text-white border border-purple-500/25 text-xs font-semibold transition">
+            إدارة هذه القناة / القائمة
+          </button>
+        </div>
       </section>
 
       <!-- 3. تبويب الإحصائيات (Dashboard) -->
@@ -197,7 +208,7 @@
       <section id="tab-manage" class="hidden space-y-6">
         <div class="glass rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
-          <p class="text-xs text-purpleLight/70 mb-4">يعرض لك 10 فيديوهات غير مكتملة تلقائياً، ويمكنك حذف أي فيديو بـ ✕ وتحديث لجلب بدائل جديدة.</p>
+          <p class="text-xs text-purpleLight/70 mb-4">حددي عدد الفيديوهات غير المكتملة، وترتيبها (الأحدث أو الأقدم)، ومدة ظهورها.</p>
 
           <form id="addShowForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -225,6 +236,21 @@
             </div>
 
             <div>
+              <label class="block text-xs text-purpleLight mb-1">عدد الفيديوهات غير المكتملة المعروضة</label>
+              <input id="showUncompletedLimitInput" type="number" min="1" max="50" value="10"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">ترتيب الفيديوهات</label>
+              <select id="showSortOrderInput"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary">
+                <option value="newest">من الأحدث (الافتراضي)</option>
+                <option value="oldest">من الأقدم</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
               <label class="block text-xs text-purpleLight mb-1">إظهار الفيديوهات المنشورة خلال</label>
               <select id="showMaxAgeInput"
                 class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary">
@@ -248,7 +274,7 @@
 
         <div class="glass rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة قائمة مخصصة (تجميع فيديوهات بروابطها)</h2>
-          <p class="text-xs text-purpleLight/70 mb-4">حددي اسم القائمة وتصنيفها والصقي روابط الفيديوهات التي تبغين تجميعها معاً.</p>
+          <p class="text-xs text-purpleLight/70 mb-4">مناسبة لتشغيل الفيديوهات أكثر من مرة دون إشارات إكمال أو حذف سريع من القائمة.</p>
 
           <form id="addCustomListForm" class="space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -336,12 +362,36 @@
             <input id="editShowFilter" type="text"
               class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary" />
           </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">عدد الفيديوهات غير المكتملة</label>
+              <input id="editUncompletedLimit" type="number" min="1" max="50"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            </div>
+
+            <div>
+              <label class="block text-xs text-purpleLight mb-1">ترتيب الفيديوهات</label>
+              <select id="editSortOrder"
+                class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary">
+                <option value="newest">من الأحدث</option>
+                <option value="oldest">من الأقدم</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        <div id="editCustomFields" class="hidden space-y-2">
-          <label class="block text-xs text-purpleLight mb-1">إضافة روابط فيديوهات جديدة للقائمة (اختياري)</label>
-          <textarea id="editCustomExtraUrls" rows="3" dir="ltr" placeholder="ألصقي روابط إضافية هنا..."
-            class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary"></textarea>
+        <div id="editCustomFields" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs text-purpleLight mb-1">إضافة روابط فيديوهات جديدة للقائمة (اختياري)</label>
+            <textarea id="editCustomExtraUrls" rows="3" dir="ltr" placeholder="ألصقي روابط إضافية هنا..."
+              class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs text-purpleLight mb-1">الفيديوهات الحالية في القائمة (احذفي ما لا تريدينه)</label>
+            <div id="editCustomEpisodesManager" class="max-h-44 overflow-y-auto divide-y divide-purple-500/10 rounded-xl bg-bgMain/70 border border-purple-500/15 px-3"></div>
+          </div>
         </div>
 
         <div>
@@ -358,7 +408,7 @@
 
         <div class="flex items-center justify-between pt-2">
           <button type="button" id="restoreHiddenBtn" class="text-xs text-purpleLight hover:underline">
-            إعادة إظهار الفيديوهات المخفية (✕)
+            إعادة إظهار المخفي (✕)
           </button>
           <div class="flex items-center gap-2">
             <button type="button" onclick="closeEditShowModal()" class="px-4 py-2 rounded-xl bg-bgElevated text-xs text-purpleLight">إلغاء</button>
@@ -407,8 +457,8 @@
 
     let currentUser = null;
     let shows = [];
-    let progressMap = {}; // videoId -> { seconds, duration, percent, completed, hiddenFromList }
-    let watchLogs = [];   // [{ category, seconds, timestamp }]
+    let progressMap = {};
+    let watchLogs = [];
     let activeCategory = "ALL";
     let activeStatRange = "week";
     let selectedShowId = null;
@@ -501,6 +551,42 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
+    function parseIsoDurationToLabel(iso) {
+      if (!iso) return "";
+      const match = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+      if (!match) return "";
+      const h = parseInt(match[1] || "0", 10);
+      const m = parseInt(match[2] || "0", 10);
+      const s = parseInt(match[3] || "0", 10);
+      if (h > 0) {
+        return `${h}:${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
+      }
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    async function enrichEpisodesWithDurations(episodes) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const ids = episodes.map(e => e.videoId).filter(Boolean);
+      const durationMap = {};
+
+      for (let i = 0; i < ids.length; i += 50) {
+        const chunk = ids.slice(i, i + 50).join(",");
+        if (!chunk) continue;
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
+        const data = await res.json();
+        if (!data.error) {
+          for (const item of (data.items || [])) {
+            durationMap[item.id] = parseIsoDurationToLabel(item.contentDetails?.duration);
+          }
+        }
+      }
+
+      return episodes.map(ep => ({
+        ...ep,
+        durationLabel: durationMap[ep.videoId] || ep.durationLabel || ""
+      }));
+    }
+
     function getVideoPercent(videoId) {
       const p = progressMap[videoId];
       if (!p) return 0;
@@ -526,20 +612,17 @@
       });
     }
 
-    // إرجاع الفيديوهات الظاهرة للقناة/اللستة:
-    // في القنوات واللستات الجاهزة (youtube): 10 فيديوهات غير مكتملة فقط وغير مخفية، بغض النظر عن المكتملة 100%
-    // في القوائم المخصصة (custom): جميع الفيديوهات غير المخفية ضمن المدة المختارة
-    function getDisplayEpisodesForShow(show) {
-      const byAge = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
-        .filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
-
-      if (show.sourceType === "custom") {
-        return byAge;
+    function getOrderedEpisodesForShow(show) {
+      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays);
+      if (show.sourceType !== "custom") {
+        list = list.filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+        if (show.sortOrder === "oldest") {
+          list = [...list].reverse();
+        }
+        const limit = Math.max(1, Number(show.uncompletedLimit || 10));
+        return list.filter(ep => !isVideoCompleted(ep.videoId)).slice(0, limit);
       }
-
-      return byAge
-        .filter(ep => !isVideoCompleted(ep.videoId))
-        .slice(0, 10);
+      return list;
     }
 
     async function resolvePlaylistIdFromUrl(url) {
@@ -615,7 +698,7 @@
         throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في آخر الفيديوهات.` : "لا توجد فيديوهات متاحة.");
       }
 
-      return episodes;
+      return await enrichEpisodesWithDurations(episodes);
     }
 
     function extractVideoIdsFromText(rawText) {
@@ -651,7 +734,7 @@
       const episodes = [];
       for (let i = 0; i < videoIds.length; i += 50) {
         const chunk = videoIds.slice(i, i + 50).join(",");
-        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
         const data = await res.json();
         if (data.error) throw new Error(data.error.message);
 
@@ -660,7 +743,8 @@
             videoId: item.id,
             title: item.snippet?.title || "فيديو يوتيوب",
             thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
-            publishedAt: item.snippet?.publishedAt || new Date().toISOString()
+            publishedAt: item.snippet?.publishedAt || new Date().toISOString(),
+            durationLabel: parseIsoDurationToLabel(item.contentDetails?.duration)
           });
         }
       }
@@ -673,6 +757,8 @@
       const category = document.getElementById("showCategoryInput").value.trim();
       const url = document.getElementById("showUrlInput").value.trim();
       const filterKeyword = document.getElementById("showFilterInput").value.trim();
+      const uncompletedLimit = Math.max(1, Number(document.getElementById("showUncompletedLimitInput").value || 10));
+      const sortOrder = document.getElementById("showSortOrderInput").value || "newest";
       const maxAgeDays = Number(document.getElementById("showMaxAgeInput").value || 0);
       const statusEl = document.getElementById("addShowStatus");
       const btn = document.getElementById("addShowBtn");
@@ -689,6 +775,8 @@
           playlistId,
           sourceType: "youtube",
           filterKeyword,
+          uncompletedLimit,
+          sortOrder,
           maxAgeDays,
           episodes,
           updatedAt: Date.now()
@@ -697,6 +785,8 @@
         shows.unshift({ id: docRef.id, ...newShow });
 
         e.target.reset();
+        document.getElementById("showUncompletedLimitInput").value = "10";
+        document.getElementById("showSortOrderInput").value = "newest";
         statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
         renderCategoryFilters();
         renderShowsGrid();
@@ -811,11 +901,10 @@
       const grid = document.getElementById("showsGrid");
       const empty = document.getElementById("emptyShowsState");
 
-      // لا تظهر القناة/القائمة في الرئيسية إلا إذا كان لديها فيديوهات متبقية ضمن المدة المختارة
       const visibleShows = shows.filter(s => {
         const catOk = activeCategory === "ALL" || s.category === activeCategory;
         if (!catOk) return false;
-        const eps = getDisplayEpisodesForShow(s);
+        const eps = getOrderedEpisodesForShow(s);
         return eps.length > 0;
       });
 
@@ -829,10 +918,10 @@
       empty.classList.add("hidden");
 
       grid.innerHTML = visibleShows.map(show => {
-        const eps = getDisplayEpisodesForShow(show);
+        const eps = getOrderedEpisodesForShow(show);
         const latest = eps[0] || {};
         const pct = getVideoPercent(latest.videoId);
-        const isNew = !isVideoCompleted(latest.videoId) && pct < 5;
+        const isNew = show.sourceType !== "custom" && !isVideoCompleted(latest.videoId) && pct < 5;
 
         return `
           <div onclick="openShowDetail('${show.id}')"
@@ -848,67 +937,74 @@
       }).join("");
     }
 
-    // استعراض الحلقات: في القنوات/اللستات الجاهزة يعرض 10 غير مكتملة فقط، وفي القوائم المخصصة يعرض القائمة مع نقل المكتمل للآخر
     window.openShowDetail = function(showId) {
       const show = shows.find(s => s.id === showId);
       if (!show) return;
       selectedShowId = showId;
       const isCustom = show.sourceType === "custom";
-      const typeLabel = isCustom ? "قائمة مخصصة" : "قناة/لستة (10 غير مكتملة)";
+      const orderText = show.sortOrder === "oldest" ? "من الأقدم" : "من الأحدث";
+      const typeLabel = isCustom ? "قائمة مخصصة" : `قناة/لستة (${orderText})`;
 
-      let eps = getDisplayEpisodesForShow(show);
-
-      if (isCustom) {
-        eps = eps.map((ep, idx) => {
-          const pct = getVideoPercent(ep.videoId);
-          const isDone = isVideoCompleted(ep.videoId);
-          return { ep, idx, pct, isDone };
-        }).sort((a, b) => {
-          if (a.isDone === b.isDone) return a.idx - b.idx;
-          return a.isDone ? 1 : -1;
-        });
-      } else {
-        eps = eps.map((ep, idx) => ({
-          ep,
-          idx,
-          pct: getVideoPercent(ep.videoId),
-          isDone: false
-        }));
-      }
+      const eps = getOrderedEpisodesForShow(show);
 
       document.getElementById("detailShowTitle").textContent = show.name;
       document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${eps.length} فيديو`;
 
+      const manageBtn = document.getElementById("detailManageBtn");
+      manageBtn.onclick = () => {
+        switchTab("manage");
+        openEditShowModal(show.id);
+      };
+
       const list = document.getElementById("episodesList");
       if (eps.length === 0) {
-        list.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن المدة المختارة.</div>`;
+        list.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن إعدادات هذه القائمة.</div>`;
       } else {
-        list.innerHTML = eps.map(({ ep, pct, isDone }) => {
+        list.innerHTML = eps.map(ep => {
+          const pct = getVideoPercent(ep.videoId);
+          const isDone = isVideoCompleted(ep.videoId);
           const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
+          const durationBadge = ep.durationLabel
+            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
+            : "";
+
+          if (isCustom) {
+            return `
+              <div class="glass rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+                <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
+                  <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+                  ${durationBadge}
+                </div>
+                <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                  <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
+                    onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
+                    ${ep.title}
+                  </h4>
+                  <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
+                </div>
+              </div>
+            `;
+          }
 
           return `
             <div class="glass rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
               <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
                 <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
 
-                <!-- زر ✕ لحذف/إخفاء أي فيديو (مكتمل أو غير مكتمل) -->
                 <button type="button" title="إخفاء الفيديو"
                   onclick="event.stopPropagation(); hideVideoFromList('${ep.videoId}')"
                   class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/85 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
                   ✕
                 </button>
 
-                <!-- شارة دائرية بنسبة المشاهدة أو مكتمل 100% -->
-                <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
-                  isDone
-                    ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/40"
-                    : "bg-bgMain/80 text-purpleLight border-purple-400/30"
-                }">
+                ${durationBadge}
+
+                <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border bg-bgMain/80 text-purpleLight border-purple-400/30">
                   ${statusLabel}
                 </div>
 
                 <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                  <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
+                  <div class="h-full bg-purplePrimary" style="width: ${pct}%"></div>
                 </div>
               </div>
 
@@ -919,13 +1015,9 @@
                 </h4>
                 <div class="flex items-center justify-between gap-2 pt-1">
                   <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                  <button type="button" onclick="toggleVideoCompleted('${ep.videoId}', ${!isDone})"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
-                      isDone
-                        ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-                        : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
-                    }">
-                    ${isDone ? "مكتمل ✓" : "تحديد كمكتمل"}
+                  <button type="button" onclick="toggleVideoCompleted('${ep.videoId}', true)"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white">
+                    تحديد كمكتمل
                   </button>
                 </div>
               </div>
@@ -953,7 +1045,6 @@
       if (selectedShowId) openShowDetail(selectedShowId);
     };
 
-    // إخفاء أي فيديو (مكتمل أو غير مكتمل) عند الضغط على ✕
     window.hideVideoFromList = async function(videoId) {
       if (!currentUser) return;
       const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false };
@@ -968,10 +1059,37 @@
       if (selectedShowId) openShowDetail(selectedShowId);
     };
 
+    let pendingRemovedCustomIds = new Set();
+
+    function renderEditCustomEpisodesList(show) {
+      const box = document.getElementById("editCustomEpisodesManager");
+      const currentEps = (show.episodes || []).filter(ep => !pendingRemovedCustomIds.has(ep.videoId));
+      if (currentEps.length === 0) {
+        box.innerHTML = `<p class="text-xs text-purpleLight/50 py-3">لا توجد فيديوهات في القائمة حالياً.</p>`;
+        return;
+      }
+      box.innerHTML = currentEps.map(ep => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <span class="text-xs text-white truncate">${ep.title}</span>
+          <button type="button" onclick="markCustomEpisodeRemoved('${ep.videoId}', '${show.id}')"
+            class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] shrink-0">
+            إزالة
+          </button>
+        </div>
+      `).join("");
+    }
+
+    window.markCustomEpisodeRemoved = function(videoId, showId) {
+      pendingRemovedCustomIds.add(videoId);
+      const show = shows.find(s => s.id === showId);
+      if (show) renderEditCustomEpisodesList(show);
+    };
+
     window.openEditShowModal = function(showId) {
       const show = shows.find(s => s.id === showId);
       if (!show) return;
 
+      pendingRemovedCustomIds = new Set();
       document.getElementById("editShowId").value = show.id;
       document.getElementById("editShowName").value = show.name || "";
       document.getElementById("editShowCategory").value = show.category || "";
@@ -981,11 +1099,14 @@
         document.getElementById("editYoutubeFields").classList.add("hidden");
         document.getElementById("editCustomFields").classList.remove("hidden");
         document.getElementById("editCustomExtraUrls").value = "";
+        renderEditCustomEpisodesList(show);
       } else {
         document.getElementById("editYoutubeFields").classList.remove("hidden");
         document.getElementById("editCustomFields").classList.add("hidden");
         document.getElementById("editShowUrl").value = show.url || "";
         document.getElementById("editShowFilter").value = show.filterKeyword || "";
+        document.getElementById("editUncompletedLimit").value = String(show.uncompletedLimit || 10);
+        document.getElementById("editSortOrder").value = show.sortOrder || "newest";
       }
 
       document.getElementById("restoreHiddenBtn").onclick = async () => {
@@ -1006,6 +1127,7 @@
     };
 
     window.closeEditShowModal = function() {
+      pendingRemovedCustomIds = new Set();
       const modal = document.getElementById("editShowModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
@@ -1027,19 +1149,24 @@
         show.maxAgeDays = Number(document.getElementById("editShowMaxAge").value || 0);
 
         if (show.sourceType === "custom") {
+          let kept = (show.episodes || []).filter(ep => !pendingRemovedCustomIds.has(ep.videoId));
           const extraText = document.getElementById("editCustomExtraUrls").value;
           const extraIds = extractVideoIdsFromText(extraText);
           if (extraIds.length > 0) {
-            const existingIds = new Set((show.episodes || []).map(x => x.videoId));
+            const existingIds = new Set(kept.map(x => x.videoId));
             const newIds = extraIds.filter(id => !existingIds.has(id));
             if (newIds.length > 0) {
               const addedEps = await fetchVideosDetailsByIds(newIds);
-              show.episodes = [...(show.episodes || []), ...addedEps];
+              kept = [...kept, ...addedEps];
             }
           }
+          show.episodes = kept;
         } else {
           const newUrl = document.getElementById("editShowUrl").value.trim();
           const newFilter = document.getElementById("editShowFilter").value.trim();
+          show.uncompletedLimit = Math.max(1, Number(document.getElementById("editUncompletedLimit").value || 10));
+          show.sortOrder = document.getElementById("editSortOrder").value || "newest";
+
           const urlChanged = newUrl && newUrl !== show.url;
           const filterChanged = newFilter !== (show.filterKeyword || "");
 
@@ -1050,6 +1177,8 @@
             const pid = await resolvePlaylistIdFromUrl(show.url);
             show.playlistId = pid;
             show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter);
+          } else if (show.episodes?.length && !show.episodes[0].durationLabel) {
+            show.episodes = await enrichEpisodesWithDurations(show.episodes);
           }
         }
 
@@ -1190,8 +1319,13 @@
         return;
       }
       list.innerHTML = shows.map(s => {
-        const badge = s.sourceType === "custom" ? "قائمة مخصصة" : "يوتيوب";
-        const visibleCount = getDisplayEpisodesForShow(s).length;
+        const isCustom = s.sourceType === "custom";
+        const badge = isCustom ? "قائمة مخصصة" : "يوتيوب";
+        const visibleCount = getOrderedEpisodesForShow(s).length;
+        const extraMeta = isCustom
+          ? `${visibleCount} فيديو • المدة: ${getAgeLabel(s.maxAgeDays)}`
+          : `${visibleCount}/${Number(s.uncompletedLimit || 10)} غير مكتمل • ${s.sortOrder === "oldest" ? "الأقدم" : "الأحدث"} • المدة: ${getAgeLabel(s.maxAgeDays)}`;
+
         return `
           <div class="py-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -1201,7 +1335,7 @@
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-purplePrimary/15 text-purpleLight mr-1">${badge}</span>
               </p>
               <p class="text-xs text-purpleLight/60">
-                ${visibleCount} متاح حالياً • المدة: ${getAgeLabel(s.maxAgeDays)}
+                ${extraMeta}
                 ${s.filterKeyword ? ` • فلتر: "${s.filterKeyword}"` : ""}
               </p>
             </div>
