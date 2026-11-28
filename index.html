@@ -112,24 +112,47 @@
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
       <!-- 1. تبويب البرامج (المستطيلات) -->
-      <section id="tab-shows" class="space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1">
-            <button data-cat="ALL" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-purplePrimary text-white">الكل</button>
+      <section id="tab-shows" class="space-y-8">
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1">
+              <button data-cat="ALL" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-purplePrimary text-white">الكل</button>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-purpleLight/60">
+              <span id="autoSyncBadge">تحديث تلقائي عند الفتح</span>
+              <span id="showsCount"></span>
+            </div>
           </div>
-          <div class="flex items-center gap-3 text-xs text-purpleLight/60">
-            <span id="autoSyncBadge">تحديث تلقائي عند الفتح</span>
-            <span id="showsCount"></span>
+
+          <div id="showsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+
+          <div id="emptyShowsState" class="hidden text-center py-14 glass rounded-2xl">
+            <p class="text-sm text-purpleLight/80 mb-3">لا توجد قنوات أو قوائم متاحة للعرض حالياً</p>
+            <button onclick="switchTab('manage')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
+              + أضيفي أول برنامج أو قائمة
+            </button>
           </div>
         </div>
 
-        <div id="showsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
+        <!-- صندوق البحث السريع في نهاية صفحة برامجي -->
+        <div class="glass rounded-2xl p-5 space-y-4">
+          <form id="quickSearchForm" class="flex items-center gap-2.5">
+            <input id="quickSearchInput" type="text" required placeholder="ابحثي في يوتيوب عن فيديو..."
+              class="flex-1 rounded-xl bg-bgMain border border-purple-500/20 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+            <button type="submit" id="quickSearchBtn"
+              class="px-4 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 text-xs font-semibold text-white transition shrink-0">
+              بحث
+            </button>
+            <button type="button" id="cycleSearchBtn" title="إعادة البحث لنتائج أخرى"
+              class="p-2.5 rounded-xl bg-bgElevated hover:bg-purplePrimary/25 text-purpleLight border border-purple-500/20 transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+              </svg>
+            </button>
+          </form>
 
-        <div id="emptyShowsState" class="hidden text-center py-16 glass rounded-2xl">
-          <p class="text-sm text-purpleLight/80 mb-3">لا توجد قنوات أو قوائم متاحة للعرض حالياً</p>
-          <button onclick="switchTab('manage')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
-            + أضيفي أول برنامج أو قائمة
-          </button>
+          <p id="quickSearchStatus" class="text-xs text-purpleLight/70 hidden"></p>
+          <div id="quickSearchResults" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5"></div>
         </div>
       </section>
 
@@ -208,7 +231,7 @@
       <section id="tab-manage" class="hidden space-y-6">
         <div class="glass rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
-          <p class="text-xs text-purpleLight/70 mb-4">حددي عدد الفيديوهات غير المكتملة، وترتيبها (الأحدث أو الأقدم)، ومدة ظهورها.</p>
+          <p class="text-xs text-purpleLight/70 mb-4">حددي عدد الفيديوهات غير المكتملة (الافتراضي 3)، وترتيبها، ومدة ظهورها.</p>
 
           <form id="addShowForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
@@ -237,7 +260,7 @@
 
             <div>
               <label class="block text-xs text-purpleLight mb-1">عدد الفيديوهات غير المكتملة المعروضة</label>
-              <input id="showUncompletedLimitInput" type="number" min="1" max="50" value="10"
+              <input id="showUncompletedLimitInput" type="number" min="1" max="50" value="3"
                 class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
             </div>
 
@@ -462,8 +485,13 @@
     let activeCategory = "ALL";
     let activeStatRange = "week";
     let selectedShowId = null;
+    let returnToShowIdAfterEdit = null;
     let isPlayerOpen = false;
     let hasSyncedOnCurrentOpen = false;
+
+    let searchPool = [];
+    let searchBatchOffset = 0;
+    let lastSearchQuery = "";
 
     let ytPlayer = null;
     let activeVideo = null;
@@ -548,7 +576,10 @@
     };
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      btn.addEventListener("click", () => {
+        returnToShowIdAfterEdit = null;
+        switchTab(btn.dataset.tab);
+      });
     });
 
     function parseIsoDurationToLabel(iso) {
@@ -612,17 +643,25 @@
       });
     }
 
+    // إرجاع الفيديوهات المعروضة للقناة أو القائمة:
+    // في القنوات واللستات الجاهزة: يظهر عدد محدد من غير المكتملة (الافتراضي 3)، بالإضافة إلى الفيديوهات المكتملة التي لم تُخفَ بـ ✕ بحيث تأتي في آخر القائمة
     function getOrderedEpisodesForShow(show) {
-      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays);
-      if (show.sourceType !== "custom") {
-        list = list.filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
-        if (show.sortOrder === "oldest") {
-          list = [...list].reverse();
-        }
-        const limit = Math.max(1, Number(show.uncompletedLimit || 10));
-        return list.filter(ep => !isVideoCompleted(ep.videoId)).slice(0, limit);
+      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
+        .filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
+
+      if (show.sourceType === "custom") {
+        return list;
       }
-      return list;
+
+      if (show.sortOrder === "oldest") {
+        list = [...list].reverse();
+      }
+
+      const limit = Math.max(1, Number(show.uncompletedLimit || 3));
+      const uncompleted = list.filter(ep => !isVideoCompleted(ep.videoId)).slice(0, limit);
+      const completed = list.filter(ep => isVideoCompleted(ep.videoId));
+
+      return [...uncompleted, ...completed];
     }
 
     async function resolvePlaylistIdFromUrl(url) {
@@ -751,13 +790,107 @@
       return episodes;
     }
 
+    // بحث سريع من نهاية صفحة برامجي (يعرض 3 فيديوات ويدور بين دفعات النتائج عند الضغط على زر إعادة البحث)
+    async function runYoutubeQuickSearch(query, cycleNext = false) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const statusEl = document.getElementById("quickSearchStatus");
+      const btn = document.getElementById("quickSearchBtn");
+
+      if (!cycleNext || query !== lastSearchQuery || searchPool.length === 0) {
+        btn.disabled = true;
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري البحث في يوتيوب...";
+        try {
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=15&key=${apiKey}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+
+          const rawItems = (data.items || [])
+            .filter(it => it.id?.videoId)
+            .map(it => ({
+              videoId: it.id.videoId,
+              title: it.snippet?.title || "فيديو يوتيوب",
+              channelTitle: it.snippet?.channelTitle || "يوتيوب",
+              thumbnail: it.snippet?.thumbnails?.high?.url || it.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
+              publishedAt: it.snippet?.publishedAt || ""
+            }));
+
+          searchPool = await enrichEpisodesWithDurations(rawItems);
+          lastSearchQuery = query;
+          searchBatchOffset = 0;
+        } catch (err) {
+          statusEl.textContent = "تعذر البحث: " + err.message;
+          btn.disabled = false;
+          return;
+        } finally {
+          btn.disabled = false;
+        }
+      } else if (searchPool.length > 3) {
+        searchBatchOffset = (searchBatchOffset + 3) % searchPool.length;
+      }
+
+      renderQuickSearchBatch(statusEl);
+    }
+
+    function renderQuickSearchBatch(statusEl) {
+      const container = document.getElementById("quickSearchResults");
+      if (!searchPool.length) {
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "لم يتم العثور على نتائج مطابقة.";
+        container.innerHTML = "";
+        return;
+      }
+
+      const batch = [];
+      const count = Math.min(3, searchPool.length);
+      for (let i = 0; i < count; i++) {
+        batch.push(searchPool[(searchBatchOffset + i) % searchPool.length]);
+      }
+
+      const batchNum = Math.floor(searchBatchOffset / 3) + 1;
+      const totalBatches = Math.max(1, Math.ceil(searchPool.length / 3));
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `نتائج "${lastSearchQuery}" (المجموعة ${batchNum} من ${totalBatches})`;
+
+      const searchShowObj = { name: `بحث: ${lastSearchQuery}`, category: "بحث" };
+      container.innerHTML = batch.map(ep => {
+        const durationBadge = ep.durationLabel
+          ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
+          : "";
+        return `
+          <div onclick='openPlayerModal(${JSON.stringify(searchShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'
+            class="glass rounded-xl overflow-hidden hover:border-purplePrimary/50 transition cursor-pointer flex flex-col">
+            <div class="relative aspect-video bg-black">
+              <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+              ${durationBadge}
+            </div>
+            <div class="p-3 space-y-1">
+              <h4 class="text-xs font-semibold text-white line-clamp-2 leading-snug">${ep.title}</h4>
+              <p class="text-[11px] text-purpleLight/60 truncate">${ep.channelTitle}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("quickSearchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = document.getElementById("quickSearchInput").value.trim();
+      if (q) runYoutubeQuickSearch(q, false);
+    });
+
+    document.getElementById("cycleSearchBtn").addEventListener("click", () => {
+      const q = document.getElementById("quickSearchInput").value.trim() || lastSearchQuery;
+      if (q) runYoutubeQuickSearch(q, true);
+    });
+
     document.getElementById("addShowForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("showNameInput").value.trim();
       const category = document.getElementById("showCategoryInput").value.trim();
       const url = document.getElementById("showUrlInput").value.trim();
       const filterKeyword = document.getElementById("showFilterInput").value.trim();
-      const uncompletedLimit = Math.max(1, Number(document.getElementById("showUncompletedLimitInput").value || 10));
+      const uncompletedLimit = Math.max(1, Number(document.getElementById("showUncompletedLimitInput").value || 3));
       const sortOrder = document.getElementById("showSortOrderInput").value || "newest";
       const maxAgeDays = Number(document.getElementById("showMaxAgeInput").value || 0);
       const statusEl = document.getElementById("addShowStatus");
@@ -785,7 +918,7 @@
         shows.unshift({ id: docRef.id, ...newShow });
 
         e.target.reset();
-        document.getElementById("showUncompletedLimitInput").value = "10";
+        document.getElementById("showUncompletedLimitInput").value = "3";
         document.getElementById("showSortOrderInput").value = "newest";
         statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
         renderCategoryFilters();
@@ -952,7 +1085,7 @@
 
       const manageBtn = document.getElementById("detailManageBtn");
       manageBtn.onclick = () => {
-        switchTab("manage");
+        returnToShowIdAfterEdit = show.id;
         openEditShowModal(show.id);
       };
 
@@ -999,12 +1132,16 @@
 
                 ${durationBadge}
 
-                <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border bg-bgMain/80 text-purpleLight border-purple-400/30">
+                <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
+                  isDone
+                    ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/40"
+                    : "bg-bgMain/80 text-purpleLight border-purple-400/30"
+                }">
                   ${statusLabel}
                 </div>
 
                 <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                  <div class="h-full bg-purplePrimary" style="width: ${pct}%"></div>
+                  <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
                 </div>
               </div>
 
@@ -1015,9 +1152,13 @@
                 </h4>
                 <div class="flex items-center justify-between gap-2 pt-1">
                   <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                  <button type="button" onclick="toggleVideoCompleted('${ep.videoId}', true)"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white">
-                    تحديد كمكتمل
+                  <button type="button" onclick="toggleVideoCompleted('${ep.videoId}', ${!isDone})"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                      isDone
+                        ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                        : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
+                    }">
+                    ${isDone ? "مكتمل ✓" : "تحديد كمكتمل"}
                   </button>
                 </div>
               </div>
@@ -1105,7 +1246,7 @@
         document.getElementById("editCustomFields").classList.add("hidden");
         document.getElementById("editShowUrl").value = show.url || "";
         document.getElementById("editShowFilter").value = show.filterKeyword || "";
-        document.getElementById("editUncompletedLimit").value = String(show.uncompletedLimit || 10);
+        document.getElementById("editUncompletedLimit").value = String(show.uncompletedLimit || 3);
         document.getElementById("editSortOrder").value = show.sortOrder || "newest";
       }
 
@@ -1128,6 +1269,7 @@
 
     window.closeEditShowModal = function() {
       pendingRemovedCustomIds = new Set();
+      returnToShowIdAfterEdit = null;
       const modal = document.getElementById("editShowModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
@@ -1142,6 +1284,8 @@
       const btn = document.getElementById("saveEditShowBtn");
       btn.disabled = true;
       btn.textContent = "جاري الحفظ...";
+
+      const targetShowId = returnToShowIdAfterEdit;
 
       try {
         show.name = document.getElementById("editShowName").value.trim();
@@ -1164,7 +1308,7 @@
         } else {
           const newUrl = document.getElementById("editShowUrl").value.trim();
           const newFilter = document.getElementById("editShowFilter").value.trim();
-          show.uncompletedLimit = Math.max(1, Number(document.getElementById("editUncompletedLimit").value || 10));
+          show.uncompletedLimit = Math.max(1, Number(document.getElementById("editUncompletedLimit").value || 3));
           show.sortOrder = document.getElementById("editSortOrder").value || "newest";
 
           const urlChanged = newUrl && newUrl !== show.url;
@@ -1189,7 +1333,10 @@
         renderCategoryFilters();
         renderShowsGrid();
         renderManageList();
-        if (selectedShowId === show.id && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+
+        if (targetShowId) {
+          openShowDetail(targetShowId);
+        } else if (selectedShowId === show.id && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
           openShowDetail(show.id);
         }
       } catch (err) {
@@ -1324,7 +1471,7 @@
         const visibleCount = getOrderedEpisodesForShow(s).length;
         const extraMeta = isCustom
           ? `${visibleCount} فيديو • المدة: ${getAgeLabel(s.maxAgeDays)}`
-          : `${visibleCount}/${Number(s.uncompletedLimit || 10)} غير مكتمل • ${s.sortOrder === "oldest" ? "الأقدم" : "الأحدث"} • المدة: ${getAgeLabel(s.maxAgeDays)}`;
+          : `${visibleCount} ظاهر (حد غير المكتمل ${Number(s.uncompletedLimit || 3)}) • ${s.sortOrder === "oldest" ? "الأقدم" : "الأحدث"} • المدة: ${getAgeLabel(s.maxAgeDays)}`;
 
         return `
           <div class="py-3 flex items-center justify-between gap-3">
@@ -1340,7 +1487,7 @@
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <button onclick="openEditShowModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-purplePrimary/20 hover:bg-purplePrimary/35 text-purpleLight text-xs font-medium">
+              <button onclick="returnToShowIdAfterEdit = null; openEditShowModal('${s.id}')" class="px-3 py-1.5 rounded-lg bg-purplePrimary/20 hover:bg-purplePrimary/35 text-purpleLight text-xs font-medium">
                 تعديل
               </button>
               <button onclick="deleteShow('${s.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-medium">
