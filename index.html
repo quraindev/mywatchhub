@@ -43,14 +43,14 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0d0914; }
     ::-webkit-scrollbar-thumb { background: #2e2247; border-radius: 999px; }
-    .glass { background: rgba(23, 17, 36, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(167, 139, 250, 0.14); }
+    .panel { background: #171124; border: 1px solid rgba(167, 139, 250, 0.14); }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-purplePrimary selection:text-white">
 
   <!-- ==================== شاشة تسجيل الدخول ==================== -->
   <div id="loginView" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-bgMain">
-    <div class="glass w-full max-w-sm rounded-2xl p-7 shadow-2xl shadow-purple-950/40">
+    <div class="panel w-full max-w-sm rounded-2xl p-7 shadow-xl">
       <div class="w-12 h-12 rounded-xl bg-purplePrimary/20 border border-purplePrimary/40 flex items-center justify-center mb-5 text-purpleLight">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       </div>
@@ -70,7 +70,7 @@
         </div>
         <p id="loginError" class="text-xs text-rose-400 hidden"></p>
         <button type="submit" id="loginBtn"
-          class="w-full rounded-xl bg-purplePrimary hover:bg-purple-500 transition py-2.5 text-sm font-semibold text-white shadow-lg shadow-purplePrimary/25">
+          class="w-full rounded-xl bg-purplePrimary hover:bg-purple-500 transition py-2.5 text-sm font-semibold text-white">
           دخول
         </button>
       </form>
@@ -80,7 +80,7 @@
   <!-- ==================== التطبيق الرئيسي ==================== -->
   <div id="appShell" class="hidden flex-1 flex flex-col">
     <!-- الهيدر -->
-    <header class="sticky top-0 z-30 glass border-b border-purple-500/15">
+    <header class="sticky top-0 z-30 bg-bgCard/95 border-b border-purple-500/15">
       <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-purplePrimary/20 border border-purplePrimary/40 flex items-center justify-center text-purpleLight">
@@ -89,14 +89,14 @@
           <span class="font-bold text-base tracking-tight text-white">مكتبتي</span>
         </div>
 
-        <nav class="flex items-center gap-1 bg-bgMain/80 p-1 rounded-xl border border-purple-500/15">
+        <nav class="flex items-center gap-1 bg-bgMain p-1 rounded-xl border border-purple-500/15">
           <button data-tab="shows" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white">برامجي</button>
           <button data-tab="stats" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإحصائيات</button>
           <button data-tab="manage" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإدارة</button>
         </nav>
 
         <div class="flex items-center gap-2">
-          <button id="refreshAllBtn" title="تحديث القنوات واللستات من يوتيوب"
+          <button id="refreshAllBtn" title="تحديث يدوي للقنوات واللستات من يوتيوب"
             class="p-2 rounded-xl bg-bgElevated hover:bg-purplePrimary/20 text-purpleLight border border-purple-500/15 transition">
             <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           </button>
@@ -119,14 +119,14 @@
               <button data-cat="ALL" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-purplePrimary text-white">الكل</button>
             </div>
             <div class="flex items-center gap-3 text-xs text-purpleLight/60">
-              <span id="autoSyncBadge">تحديث تلقائي عند الفتح</span>
+              <span id="dailySyncStatus">فحص التحديث اليومي</span>
               <span id="showsCount"></span>
             </div>
           </div>
 
           <div id="showsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5"></div>
 
-          <div id="emptyShowsState" class="hidden text-center py-14 glass rounded-2xl">
+          <div id="emptyShowsState" class="hidden text-center py-14 panel rounded-2xl">
             <p class="text-sm text-purpleLight/80 mb-3">لا توجد قنوات أو قوائم متاحة للعرض حالياً</p>
             <button onclick="switchTab('manage')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
               + أضيفي أول برنامج أو قائمة
@@ -134,16 +134,16 @@
           </div>
         </div>
 
-        <!-- صندوق البحث السريع في نهاية صفحة برامجي -->
-        <div class="glass rounded-2xl p-5 space-y-4">
+        <!-- صندوق البحث السريع في نهاية صفحة برامجي (3 نتائج + طلب زيادة عند الحاجة) -->
+        <div class="panel rounded-2xl p-5 space-y-4">
           <form id="quickSearchForm" class="flex items-center gap-2.5">
             <input id="quickSearchInput" type="text" required placeholder="ابحثي في يوتيوب عن فيديو..."
               class="flex-1 rounded-xl bg-bgMain border border-purple-500/20 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
             <button type="submit" id="quickSearchBtn"
               class="px-4 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 text-xs font-semibold text-white transition shrink-0">
-              بحث
+              بحث (3)
             </button>
-            <button type="button" id="cycleSearchBtn" title="إعادة البحث لنتائج أخرى"
+            <button type="button" id="moreSearchBtn" title="طلب 3 نتائج جديدة"
               class="p-2.5 rounded-xl bg-bgElevated hover:bg-purplePrimary/25 text-purpleLight border border-purple-500/20 transition shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
@@ -193,34 +193,34 @@
         </div>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div class="glass rounded-2xl p-4">
+          <div class="panel rounded-2xl p-4">
             <p class="text-xs text-purpleLight/70 mb-1">إجمالي وقت المشاهدة</p>
             <p id="statTotalTime" class="text-xl font-bold text-white">0 دقيقة</p>
           </div>
-          <div class="glass rounded-2xl p-4">
+          <div class="panel rounded-2xl p-4">
             <p class="text-xs text-purpleLight/70 mb-1">أكثر تصنيف مشاهدة</p>
             <p id="statTopCategory" class="text-xl font-bold text-purpleLight">—</p>
           </div>
-          <div class="glass rounded-2xl p-4">
+          <div class="panel rounded-2xl p-4">
             <p class="text-xs text-purpleLight/70 mb-1">أكثر ساعة مشاهدة</p>
             <p id="statTopHour" class="text-xl font-bold text-white">—</p>
           </div>
-          <div class="glass rounded-2xl p-4">
+          <div class="panel rounded-2xl p-4">
             <p class="text-xs text-purpleLight/70 mb-1">أكثر يوم في الأسبوع</p>
             <p id="statTopDay" class="text-xl font-bold text-purpleLight">—</p>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <div class="glass rounded-2xl p-5">
+          <div class="panel rounded-2xl p-5">
             <h3 class="text-sm font-semibold text-white mb-4">المشاهدة حسب التصنيف</h3>
             <div id="chartCategories" class="space-y-3 text-xs"></div>
           </div>
-          <div class="glass rounded-2xl p-5">
+          <div class="panel rounded-2xl p-5">
             <h3 class="text-sm font-semibold text-white mb-4">المشاهدة حسب أيام الأسبوع</h3>
             <div id="chartDays" class="space-y-2.5 text-xs"></div>
           </div>
-          <div class="glass rounded-2xl p-5">
+          <div class="panel rounded-2xl p-5">
             <h3 class="text-sm font-semibold text-white mb-4">ذروة ساعات المشاهدة</h3>
             <div id="chartHours" class="space-y-2.5 text-xs"></div>
           </div>
@@ -229,7 +229,7 @@
 
       <!-- 4. تبويب الإدارة (Manage) -->
       <section id="tab-manage" class="hidden space-y-6">
-        <div class="glass rounded-2xl p-5">
+        <div class="panel rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
           <p class="text-xs text-purpleLight/70 mb-4">حددي عدد الفيديوهات غير المكتملة (الافتراضي 3)، وترتيبها، ومدة ظهورها.</p>
 
@@ -288,14 +288,14 @@
             <div class="md:col-span-2 flex items-center justify-between gap-3 pt-1">
               <span id="addShowStatus" class="text-xs text-purpleLight"></span>
               <button type="submit" id="addShowBtn"
-                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white shadow-lg shadow-purplePrimary/20">
+                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
                 + حفظ وجلب الحلقات
               </button>
             </div>
           </form>
         </div>
 
-        <div class="glass rounded-2xl p-5">
+        <div class="panel rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة قائمة مخصصة (تجميع فيديوهات بروابطها)</h2>
           <p class="text-xs text-purpleLight/70 mb-4">مناسبة لتشغيل الفيديوهات أكثر من مرة دون إشارات إكمال أو حذف سريع من القائمة.</p>
 
@@ -335,14 +335,14 @@
             <div class="flex items-center justify-between gap-3">
               <span id="addCustomListStatus" class="text-xs text-purpleLight"></span>
               <button type="submit" id="addCustomListBtn"
-                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white shadow-lg shadow-purplePrimary/20">
+                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
                 + إنشاء القائمة المخصصة
               </button>
             </div>
           </form>
         </div>
 
-        <div class="glass rounded-2xl p-5">
+        <div class="panel rounded-2xl p-5">
           <h3 class="text-sm font-bold text-white mb-4">البرامج والقوائم المضافة حالياً</h3>
           <div id="manageShowsList" class="divide-y divide-purple-500/10"></div>
         </div>
@@ -351,8 +351,8 @@
   </div>
 
   <!-- ==================== نافذة تعديل البرنامج أو القائمة ==================== -->
-  <div id="editShowModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-    <div class="glass w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+  <div id="editShowModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80">
+    <div class="panel w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-purple-500/15 pb-3">
         <h3 class="text-base font-bold text-white">تعديل الإعدادات</h3>
         <button onclick="closeEditShowModal()" class="text-purpleLight/70 hover:text-white px-2 py-1">✕</button>
@@ -444,9 +444,9 @@
     </div>
   </div>
 
-  <!-- ==================== نافذة مشغل الفيديو المدمج ==================== -->
-  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md">
-    <div class="glass w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col">
+  <!-- ==================== نافذة مشغل الفيديو المدمج (تُبنى وتُدمّر عند الطلب فقط) ==================== -->
+  <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/90">
+    <div class="panel w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col">
       <div class="px-4 py-3 flex items-center justify-between border-b border-purple-500/15">
         <div class="min-w-0">
           <p id="playerShowName" class="text-[11px] text-purpleLight"></p>
@@ -457,16 +457,14 @@
         </button>
       </div>
       <div class="aspect-video w-full bg-black">
-        <div id="ytPlayerContainer" class="w-full h-full"></div>
+        <div id="ytPlayerHost" class="w-full h-full"></div>
       </div>
-      <div class="px-4 py-2.5 bg-bgMain/80 flex items-center justify-between text-xs text-purpleLight/80">
-        <span id="playerProgressText">يتم حفظ تقدم المشاهدة تلقائياً...</span>
+      <div class="px-4 py-2.5 bg-bgMain flex items-center justify-between text-xs text-purpleLight/80">
+        <span id="playerProgressText">يتم حفظ الوقت محلياً ومزامنته كل 5 دقائق...</span>
         <button id="markCompletedBtn" class="text-purpleLight hover:underline">تحديد كمكتمل ✓</button>
       </div>
     </div>
   </div>
-
-  <script src="https://www.youtube.com/iframe_api"></script>
 
   <script type="module">
     import { APP_CONFIG } from "./config.js";
@@ -478,6 +476,10 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
+    const LAST_SYNC_DAY_KEY = "mwh_last_sync_day_v1";
+    const LIVE_POINTER_KEY = "mwh_live_ptr_v1";
+    const FIRESTORE_SYNC_INTERVAL_MS = 5 * 60 * 1000; // كل 5 دقائق
+
     let currentUser = null;
     let shows = [];
     let progressMap = {};
@@ -487,18 +489,110 @@
     let selectedShowId = null;
     let returnToShowIdAfterEdit = null;
     let isPlayerOpen = false;
-    let hasSyncedOnCurrentOpen = false;
+    let hasCheckedDailySync = false;
 
     let searchPool = [];
-    let searchBatchOffset = 0;
+    let searchCursor = 0;
     let lastSearchQuery = "";
 
     let ytPlayer = null;
+    let ytApiReadyPromise = null;
     let activeVideo = null;
-    let progressTimer = null;
+    let localTickTimer = null;
+    let firestoreSyncTimer = null;
+    let lastLocalTickAt = 0;
+    let pendingWatchSeconds = 0;
 
     const loginView = document.getElementById("loginView");
     const appShell = document.getElementById("appShell");
+
+    function getTodayKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function updateDailySyncBadge() {
+      const el = document.getElementById("dailySyncStatus");
+      const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
+      if (lastDay === getTodayKey()) {
+        el.textContent = "تم التحديث اليوم";
+      } else {
+        el.textContent = "بانتظار التحديث اليومي";
+      }
+    }
+
+    // استعادة أي تقدم لحظي محفوظ في المؤشر الصغير إذا أغلق التطبيق أو انطفأ الجهاز فجأة
+    function recoverCrashPointerIfAny() {
+      try {
+        const raw = localStorage.getItem(LIVE_POINTER_KEY);
+        if (!raw) return;
+        const ptr = JSON.parse(raw);
+        if (!ptr?.videoId || typeof ptr.seconds !== "number" || ptr.seconds <= 0) return;
+
+        const prev = progressMap[ptr.videoId] || {};
+        const prevSec = Number(prev.seconds || 0);
+        if (ptr.seconds > prevSec) {
+          const dur = Number(ptr.duration || prev.duration || 1);
+          const pct = ptr.completed ? 100 : Math.min(100, Math.round((ptr.seconds / dur) * 100));
+          progressMap[ptr.videoId] = {
+            ...prev,
+            seconds: ptr.seconds,
+            duration: dur,
+            percent: pct,
+            completed: Boolean(prev.completed || ptr.completed || pct >= 90),
+            updatedAt: Date.now()
+          };
+          if (currentUser) {
+            setDoc(doc(db, `users/${currentUser.uid}/progress/${ptr.videoId}`), progressMap[ptr.videoId]);
+          }
+        }
+      } catch {}
+    }
+
+    function writeSmallLivePointer(videoId, seconds, duration, completed, category) {
+      try {
+        const payload = {
+          vId: videoId,
+          sec: Math.floor(seconds || 0),
+          dur: Math.floor(duration || 0),
+          done: Boolean(completed),
+          cat: category || "",
+          ts: Date.now()
+        };
+        localStorage.setItem(LIVE_POINTER_KEY, JSON.stringify(payload));
+      } catch {}
+    }
+
+    function clearSmallLivePointer() {
+      try {
+        localStorage.removeItem(LIVE_POINTER_KEY);
+      } catch {}
+    }
+
+    function loadYouTubeIframeApiOnce() {
+      if (window.YT && window.YT.Player) {
+        return Promise.resolve();
+      }
+      if (ytApiReadyPromise) return ytApiReadyPromise;
+
+      ytApiReadyPromise = new Promise((resolve) => {
+        const prevCallback = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevCallback === "function") prevCallback();
+          resolve();
+        };
+        if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+          const tag = document.createElement("script");
+          tag.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(tag);
+        }
+      });
+
+      return ytApiReadyPromise;
+    }
 
     onAuthStateChanged(auth, async (user) => {
       if (user) {
@@ -506,14 +600,20 @@
         loginView.classList.add("hidden");
         appShell.classList.remove("hidden");
         await loadAllUserData();
+        recoverCrashPointerIfAny();
+        updateDailySyncBadge();
 
-        if (!hasSyncedOnCurrentOpen) {
-          hasSyncedOnCurrentOpen = true;
-          syncYoutubeShows(false);
+        // فحص هل تم التحديث اليوم؟ إذا تم مسبقاً لا يحدث تلقائياً، وإلا يحدث مرة واحدة فقط لليوم
+        if (!hasCheckedDailySync) {
+          hasCheckedDailySync = true;
+          const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
+          if (lastDay !== getTodayKey()) {
+            await syncYoutubeShows({ showAlertOnError: false, markToday: true });
+          }
         }
       } else {
         currentUser = null;
-        hasSyncedOnCurrentOpen = false;
+        hasCheckedDailySync = false;
         loginView.classList.remove("hidden");
         appShell.classList.add("hidden");
       }
@@ -597,11 +697,12 @@
 
     async function enrichEpisodesWithDurations(episodes) {
       const apiKey = APP_CONFIG.youtubeApiKey;
-      const ids = episodes.map(e => e.videoId).filter(Boolean);
-      const durationMap = {};
+      const missingIds = episodes.filter(e => e.videoId && !e.durationLabel).map(e => e.videoId);
+      if (missingIds.length === 0) return episodes;
 
-      for (let i = 0; i < ids.length; i += 50) {
-        const chunk = ids.slice(i, i + 50).join(",");
+      const durationMap = {};
+      for (let i = 0; i < missingIds.length; i += 50) {
+        const chunk = missingIds.slice(i, i + 50).join(",");
         if (!chunk) continue;
         const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
         const data = await res.json();
@@ -614,7 +715,7 @@
 
       return episodes.map(ep => ({
         ...ep,
-        durationLabel: durationMap[ep.videoId] || ep.durationLabel || ""
+        durationLabel: ep.durationLabel || durationMap[ep.videoId] || ""
       }));
     }
 
@@ -643,8 +744,6 @@
       });
     }
 
-    // إرجاع الفيديوهات المعروضة للقناة أو القائمة:
-    // في القنوات واللستات الجاهزة: يظهر عدد محدد من غير المكتملة (الافتراضي 3)، بالإضافة إلى الفيديوهات المكتملة التي لم تُخفَ بـ ✕ بحيث تأتي في آخر القائمة
     function getOrderedEpisodesForShow(show) {
       let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !progressMap[ep.videoId]?.hiddenFromList);
@@ -712,21 +811,31 @@
       return uploadsId;
     }
 
-    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "") {
+    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "", existingEpisodes = []) {
       const apiKey = APP_CONFIG.youtubeApiKey;
-      const maxFetch = 50;
-      const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=${maxFetch}&key=${apiKey}`);
+      const existingDurationById = {};
+      for (const item of (existingEpisodes || [])) {
+        if (item.videoId && item.durationLabel) {
+          existingDurationById[item.videoId] = item.durationLabel;
+        }
+      }
+
+      const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50&key=${apiKey}`);
       const plData = await plRes.json();
       if (plData.error) throw new Error(plData.error.message);
 
       let episodes = (plData.items || [])
         .filter(item => item.snippet?.resourceId?.videoId && item.snippet.title !== "Private video" && item.snippet.title !== "Deleted video")
-        .map(item => ({
-          videoId: item.snippet.resourceId.videoId,
-          title: item.snippet.title,
-          thumbnail: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || "",
-          publishedAt: item.snippet.publishedAt
-        }));
+        .map(item => {
+          const vid = item.snippet.resourceId.videoId;
+          return {
+            videoId: vid,
+            title: item.snippet.title,
+            thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.high?.url || "",
+            publishedAt: item.snippet.publishedAt,
+            durationLabel: existingDurationById[vid] || ""
+          };
+        });
 
       if (titleFilter.trim()) {
         const keyword = titleFilter.trim().toLowerCase();
@@ -781,7 +890,7 @@
           episodes.push({
             videoId: item.id,
             title: item.snippet?.title || "فيديو يوتيوب",
-            thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+            thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
             publishedAt: item.snippet?.publishedAt || new Date().toISOString(),
             durationLabel: parseIsoDurationToLabel(item.contentDetails?.duration)
           });
@@ -790,34 +899,34 @@
       return episodes;
     }
 
-    // بحث سريع من نهاية صفحة برامجي (يعرض 3 فيديوات ويدور بين دفعات النتائج عند الضغط على زر إعادة البحث)
-    async function runYoutubeQuickSearch(query, cycleNext = false) {
+    // البحث السريع: يبدأ بـ 3 نتائج فقط، وعند طلب زيادة يجلب 3 جديدة فقط
+    async function runYoutubeQuickSearch(query, appendMore = false) {
       const apiKey = APP_CONFIG.youtubeApiKey;
       const statusEl = document.getElementById("quickSearchStatus");
       const btn = document.getElementById("quickSearchBtn");
 
-      if (!cycleNext || query !== lastSearchQuery || searchPool.length === 0) {
+      if (!appendMore || query !== lastSearchQuery) {
         btn.disabled = true;
         statusEl.classList.remove("hidden");
-        statusEl.textContent = "جاري البحث في يوتيوب...";
+        statusEl.textContent = "جاري البحث...";
         try {
-          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=15&key=${apiKey}`);
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=3&key=${apiKey}`);
           const data = await res.json();
           if (data.error) throw new Error(data.error.message);
 
-          const rawItems = (data.items || [])
+          const items = (data.items || [])
             .filter(it => it.id?.videoId)
             .map(it => ({
               videoId: it.id.videoId,
               title: it.snippet?.title || "فيديو يوتيوب",
               channelTitle: it.snippet?.channelTitle || "يوتيوب",
-              thumbnail: it.snippet?.thumbnails?.high?.url || it.snippet?.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
+              thumbnail: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
               publishedAt: it.snippet?.publishedAt || ""
             }));
 
-          searchPool = await enrichEpisodesWithDurations(rawItems);
+          searchPool = await enrichEpisodesWithDurations(items);
           lastSearchQuery = query;
-          searchBatchOffset = 0;
+          searchCursor = searchPool.length;
         } catch (err) {
           statusEl.textContent = "تعذر البحث: " + err.message;
           btn.disabled = false;
@@ -825,14 +934,49 @@
         } finally {
           btn.disabled = false;
         }
-      } else if (searchPool.length > 3) {
-        searchBatchOffset = (searchBatchOffset + 3) % searchPool.length;
+      } else {
+        btn.disabled = true;
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري جلب 3 نتائج إضافية...";
+        try {
+          const seenIds = new Set(searchPool.map(x => x.videoId));
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=9&key=${apiKey}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+
+          const fresh = [];
+          for (const it of (data.items || [])) {
+            const vid = it.id?.videoId;
+            if (!vid || seenIds.has(vid)) continue;
+            seenIds.add(vid);
+            fresh.push({
+              videoId: vid,
+              title: it.snippet?.title || "فيديو يوتيوب",
+              channelTitle: it.snippet?.channelTitle || "يوتيوب",
+              thumbnail: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+              publishedAt: it.snippet?.publishedAt || ""
+            });
+            if (fresh.length === 3) break;
+          }
+
+          if (fresh.length > 0) {
+            const enriched = await enrichEpisodesWithDurations(fresh);
+            searchPool = [...searchPool, ...enriched];
+            searchCursor = searchPool.length;
+          }
+        } catch (err) {
+          statusEl.textContent = "تعذر جلب نتائج إضافية: " + err.message;
+          btn.disabled = false;
+          return;
+        } finally {
+          btn.disabled = false;
+        }
       }
 
-      renderQuickSearchBatch(statusEl);
+      renderQuickSearchResults(statusEl);
     }
 
-    function renderQuickSearchBatch(statusEl) {
+    function renderQuickSearchResults(statusEl) {
       const container = document.getElementById("quickSearchResults");
       if (!searchPool.length) {
         statusEl.classList.remove("hidden");
@@ -841,27 +985,19 @@
         return;
       }
 
-      const batch = [];
-      const count = Math.min(3, searchPool.length);
-      for (let i = 0; i < count; i++) {
-        batch.push(searchPool[(searchBatchOffset + i) % searchPool.length]);
-      }
-
-      const batchNum = Math.floor(searchBatchOffset / 3) + 1;
-      const totalBatches = Math.max(1, Math.ceil(searchPool.length / 3));
       statusEl.classList.remove("hidden");
-      statusEl.textContent = `نتائج "${lastSearchQuery}" (المجموعة ${batchNum} من ${totalBatches})`;
+      statusEl.textContent = `نتائج "${lastSearchQuery}" (${searchPool.length} فيديو)`;
 
       const searchShowObj = { name: `بحث: ${lastSearchQuery}`, category: "بحث" };
-      container.innerHTML = batch.map(ep => {
+      container.innerHTML = searchPool.map(ep => {
         const durationBadge = ep.durationLabel
           ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
           : "";
         return `
           <div onclick='openPlayerModal(${JSON.stringify(searchShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'
-            class="glass rounded-xl overflow-hidden hover:border-purplePrimary/50 transition cursor-pointer flex flex-col">
+            class="panel rounded-xl overflow-hidden hover:border-purplePrimary/50 transition cursor-pointer flex flex-col">
             <div class="relative aspect-video bg-black">
-              <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+              <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
               ${durationBadge}
             </div>
             <div class="p-3 space-y-1">
@@ -879,7 +1015,7 @@
       if (q) runYoutubeQuickSearch(q, false);
     });
 
-    document.getElementById("cycleSearchBtn").addEventListener("click", () => {
+    document.getElementById("moreSearchBtn").addEventListener("click", () => {
       const q = document.getElementById("quickSearchInput").value.trim() || lastSearchQuery;
       if (q) runYoutubeQuickSearch(q, true);
     });
@@ -900,7 +1036,7 @@
       statusEl.textContent = "جاري جلب الفيديوهات من يوتيوب...";
       try {
         const playlistId = await resolvePlaylistIdFromUrl(url);
-        const episodes = await fetchEpisodesByPlaylistId(playlistId, filterKeyword);
+        const episodes = await fetchEpisodesByPlaylistId(playlistId, filterKeyword, []);
         const newShow = {
           name,
           category,
@@ -975,7 +1111,7 @@
       }
     });
 
-    async function syncYoutubeShows(showAlertOnError = true) {
+    async function syncYoutubeShows({ showAlertOnError = true, markToday = false } = {}) {
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("animate-spin");
       try {
@@ -988,10 +1124,15 @@
           }
           if (!pid) continue;
 
-          const episodes = await fetchEpisodesByPlaylistId(pid, show.filterKeyword || "");
+          const episodes = await fetchEpisodesByPlaylistId(pid, show.filterKeyword || "", show.episodes || []);
           show.episodes = episodes;
           show.updatedAt = Date.now();
           await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show);
+        }
+
+        if (markToday) {
+          localStorage.setItem(LAST_SYNC_DAY_KEY, getTodayKey());
+          updateDailySyncBadge();
         }
 
         if (!isPlayerOpen) {
@@ -1009,7 +1150,7 @@
       }
     }
 
-    document.getElementById("refreshAllBtn").addEventListener("click", () => syncYoutubeShows(true));
+    document.getElementById("refreshAllBtn").addEventListener("click", () => syncYoutubeShows({ showAlertOnError: true, markToday: true }));
 
     function renderCategoryFilters() {
       const cats = ["ALL", ...new Set(shows.map(s => s.category).filter(Boolean))];
@@ -1058,16 +1199,59 @@
 
         return `
           <div onclick="openShowDetail('${show.id}')"
-            class="group relative aspect-video rounded-xl overflow-hidden bg-bgCard border border-purple-500/20 cursor-pointer shadow-md hover:border-purplePrimary transition">
-            <img src="${latest.thumbnail || ''}" alt="${show.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-            ${isNew ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-purplePrimary ring-4 ring-bgMain/70"></span>` : ""}
-            <div class="absolute inset-0 bg-gradient-to-t from-bgMain via-bgMain/70 to-transparent opacity-100 group-hover:opacity-0 transition-opacity duration-200 flex flex-col justify-end p-3 pointer-events-none">
+            class="group relative aspect-video rounded-xl overflow-hidden bg-bgCard border border-purple-500/20 cursor-pointer hover:border-purplePrimary transition">
+            <img src="${latest.thumbnail || ''}" alt="${show.name}" loading="lazy" class="w-full h-full object-cover" />
+            ${isNew ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-purplePrimary"></span>` : ""}
+            <div class="absolute inset-0 bg-gradient-to-t from-bgMain via-bgMain/70 to-transparent flex flex-col justify-end p-3 pointer-events-none">
               <span class="text-[10px] text-purpleLight font-medium">${show.category}</span>
               <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-1">${show.name}</h3>
             </div>
           </div>
         `;
       }).join("");
+    }
+
+    // تحديث بطاقة فيديو محددة مباشرة في الـ DOM بدون إعادة بناء كل القائمة
+    function updateEpisodeCardInDom(videoId) {
+      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      if (!card) return false;
+
+      const pct = getVideoPercent(videoId);
+      const isDone = isVideoCompleted(videoId);
+      const badgeEl = card.querySelector("[data-role='progress-badge']");
+      const barEl = card.querySelector("[data-role='progress-bar']");
+      const actionBtn = card.querySelector("[data-role='complete-btn']");
+
+      if (badgeEl) {
+        badgeEl.textContent = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
+        badgeEl.className = `absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+          isDone
+            ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
+            : "bg-bgMain/90 text-purpleLight border-purple-400/30"
+        }`;
+      }
+      if (barEl) {
+        barEl.className = `h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}`;
+        barEl.style.width = `${isDone ? 100 : pct}%`;
+      }
+      if (actionBtn) {
+        actionBtn.textContent = isDone ? "مكتمل ✓" : "تحديد كمكتمل";
+        actionBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+          isDone
+            ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+            : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
+        }`;
+        actionBtn.setAttribute("onclick", `toggleVideoCompleted('${videoId}', ${!isDone})`);
+      }
+
+      // نقل البطاقة المكتملة إلى آخر القائمة في الـ DOM دون إعادة رسم بقية البطاقات
+      if (isDone) {
+        const list = document.getElementById("episodesList");
+        if (list && card.parentElement === list) {
+          list.appendChild(card);
+        }
+      }
+      return true;
     }
 
     window.openShowDetail = function(showId) {
@@ -1091,21 +1275,21 @@
 
       const list = document.getElementById("episodesList");
       if (eps.length === 0) {
-        list.innerHTML = `<div class="col-span-full glass rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن إعدادات هذه القائمة.</div>`;
+        list.innerHTML = `<div class="col-span-full panel rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن إعدادات هذه القائمة.</div>`;
       } else {
         list.innerHTML = eps.map(ep => {
           const pct = getVideoPercent(ep.videoId);
           const isDone = isVideoCompleted(ep.videoId);
           const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
           const durationBadge = ep.durationLabel
-            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
+            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
             : "";
 
           if (isCustom) {
             return `
-              <div class="glass rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+              <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
                 <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                  <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+                  <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
                   ${durationBadge}
                 </div>
                 <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
@@ -1120,28 +1304,28 @@
           }
 
           return `
-            <div class="glass rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+            <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
               <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                <img src="${ep.thumbnail}" class="w-full h-full object-cover" />
+                <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
 
                 <button type="button" title="إخفاء الفيديو"
                   onclick="event.stopPropagation(); hideVideoFromList('${ep.videoId}')"
-                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/85 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
+                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
                   ✕
                 </button>
 
                 ${durationBadge}
 
-                <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold backdrop-blur-md border ${
+                <div data-role="progress-badge" class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
                   isDone
-                    ? "bg-emerald-500/25 text-emerald-200 border-emerald-400/40"
-                    : "bg-bgMain/80 text-purpleLight border-purple-400/30"
+                    ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
+                    : "bg-bgMain/90 text-purpleLight border-purple-400/30"
                 }">
                   ${statusLabel}
                 </div>
 
                 <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                  <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
+                  <div data-role="progress-bar" class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
                 </div>
               </div>
 
@@ -1152,7 +1336,7 @@
                 </h4>
                 <div class="flex items-center justify-between gap-2 pt-1">
                   <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                  <button type="button" onclick="toggleVideoCompleted('${ep.videoId}', ${!isDone})"
+                  <button data-role="complete-btn" type="button" onclick="toggleVideoCompleted('${ep.videoId}', ${!isDone})"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
                       isDone
                         ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
@@ -1181,9 +1365,9 @@
         updatedAt: Date.now()
       };
       progressMap[videoId] = updated;
-      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
+      updateEpisodeCardInDom(videoId);
       renderShowsGrid();
-      if (selectedShowId) openShowDetail(selectedShowId);
+      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
     };
 
     window.hideVideoFromList = async function(videoId) {
@@ -1195,9 +1379,12 @@
         updatedAt: Date.now()
       };
       progressMap[videoId] = updated;
-      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
+
+      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      if (card) card.remove();
+
       renderShowsGrid();
-      if (selectedShowId) openShowDetail(selectedShowId);
+      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
     };
 
     let pendingRemovedCustomIds = new Set();
@@ -1320,8 +1507,8 @@
           if (urlChanged || filterChanged) {
             const pid = await resolvePlaylistIdFromUrl(show.url);
             show.playlistId = pid;
-            show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter);
-          } else if (show.episodes?.length && !show.episodes[0].durationLabel) {
+            show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter, show.episodes || []);
+          } else if (show.episodes?.length) {
             show.episodes = await enrichEpisodesWithDurations(show.episodes);
           }
         }
@@ -1347,11 +1534,16 @@
       }
     });
 
-    window.openPlayerModal = function(show, episode) {
+    // إنشاء مشغل يوتيوب عند الطلب فقط وتدميره بالكامل عند الإغلاق
+    window.openPlayerModal = async function(show, episode) {
       isPlayerOpen = true;
       activeVideo = { show, episode };
+      lastLocalTickAt = Date.now();
+      pendingWatchSeconds = 0;
+
       document.getElementById("playerShowName").textContent = `${show.name} • ${show.category}`;
       document.getElementById("playerVideoTitle").textContent = episode.title;
+      document.getElementById("playerProgressText").textContent = "جاري تجهيز المشغل...";
 
       const modal = document.getElementById("playerModal");
       modal.classList.remove("hidden");
@@ -1360,47 +1552,67 @@
       const saved = progressMap[episode.videoId];
       const startSeconds = (saved && !saved.completed && saved.seconds) ? Math.floor(saved.seconds) : 0;
 
-      if (ytPlayer) {
-        ytPlayer.destroy();
-      }
+      await loadYouTubeIframeApiOnce();
+      if (!isPlayerOpen) return;
 
-      ytPlayer = new YT.Player("ytPlayerContainer", {
+      const host = document.getElementById("ytPlayerHost");
+      host.innerHTML = `<div id="ytPlayerDynamic"></div>`;
+
+      ytPlayer = new window.YT.Player("ytPlayerDynamic", {
         videoId: episode.videoId,
         playerVars: { autoplay: 1, start: startSeconds, rel: 0, modestbranding: 1 },
         events: {
           onStateChange: (event) => {
-            if (event.data === YT.PlayerState.PLAYING) {
-              startProgressTracking();
+            if (event.data === window.YT.PlayerState.PLAYING) {
+              lastLocalTickAt = Date.now();
+              startTrackingTimers();
             } else {
-              stopProgressTracking();
-              saveCurrentProgress(event.data === YT.PlayerState.ENDED);
+              stopTrackingTimers();
+              syncSnapshotToMemoryAndLocal(event.data === window.YT.PlayerState.ENDED);
+              flushToFirestore(false);
             }
           }
         }
       });
     };
 
-    function startProgressTracking() {
-      stopProgressTracking();
-      progressTimer = setInterval(() => {
-        saveCurrentProgress(false, 10);
-      }, 10000);
+    function startTrackingTimers() {
+      stopTrackingTimers();
+      // تحديث محلي خفيف كل 5 ثوانٍ في الذاكرة والمؤشر الصغير فقط (بدون إرهاق Firestore)
+      localTickTimer = setInterval(() => {
+        const now = Date.now();
+        const deltaSec = Math.min(10, Math.max(0, Math.round((now - lastLocalTickAt) / 1000)));
+        lastLocalTickAt = now;
+        pendingWatchSeconds += deltaSec;
+        syncSnapshotToMemoryAndLocal(false);
+      }, 5000);
+
+      // مزامنة قاعدة البيانات Firestore كل 5 دقائق
+      firestoreSyncTimer = setInterval(() => {
+        flushToFirestore(false);
+      }, FIRESTORE_SYNC_INTERVAL_MS);
     }
 
-    function stopProgressTracking() {
-      if (progressTimer) clearInterval(progressTimer);
-      progressTimer = null;
+    function stopTrackingTimers() {
+      if (localTickTimer) {
+        clearInterval(localTickTimer);
+        localTickTimer = null;
+      }
+      if (firestoreSyncTimer) {
+        clearInterval(firestoreSyncTimer);
+        firestoreSyncTimer = null;
+      }
     }
 
-    async function saveCurrentProgress(forceComplete = false, watchedDeltaSeconds = 0) {
-      if (!ytPlayer || !activeVideo || !currentUser || typeof ytPlayer.getCurrentTime !== "function") return;
+    function syncSnapshotToMemoryAndLocal(forceComplete = false) {
+      if (!ytPlayer || !activeVideo || typeof ytPlayer.getCurrentTime !== "function") return;
       const current = ytPlayer.getCurrentTime() || 0;
       const duration = ytPlayer.getDuration() || 1;
       const percent = forceComplete ? 100 : Math.min(100, Math.round((current / duration) * 100));
       const completed = forceComplete || percent >= 90;
 
       const prev = progressMap[activeVideo.episode.videoId] || {};
-      const record = {
+      progressMap[activeVideo.episode.videoId] = {
         ...prev,
         seconds: current,
         duration,
@@ -1408,41 +1620,83 @@
         completed,
         updatedAt: Date.now()
       };
-      progressMap[activeVideo.episode.videoId] = record;
+
+      writeSmallLivePointer(
+        activeVideo.episode.videoId,
+        current,
+        duration,
+        completed,
+        activeVideo.show?.category || ""
+      );
 
       document.getElementById("playerProgressText").textContent = completed
         ? "مكتمل ١٠٠٪"
-        : `تم الحفظ عند ${formatSeconds(current)} (مكتمل ${percent}٪)`;
+        : `عند ${formatSeconds(current)} (${percent}٪) • مزامنة كل 5 د`;
+    }
 
-      await setDoc(doc(db, `users/${currentUser.uid}/progress/${activeVideo.episode.videoId}`), record);
+    async function flushToFirestore(forceComplete = false) {
+      if (!activeVideo || !currentUser) return;
+      syncSnapshotToMemoryAndLocal(forceComplete);
 
-      if (watchedDeltaSeconds > 0) {
+      const vid = activeVideo.episode.videoId;
+      const record = progressMap[vid];
+      if (record) {
+        await setDoc(doc(db, `users/${currentUser.uid}/progress/${vid}`), record);
+      }
+
+      if (pendingWatchSeconds > 0 && activeVideo.show?.category) {
         const logEntry = {
           category: activeVideo.show.category,
-          seconds: watchedDeltaSeconds,
+          seconds: pendingWatchSeconds,
           timestamp: Date.now()
         };
+        pendingWatchSeconds = 0;
         watchLogs.push(logEntry);
         await addDoc(collection(db, `users/${currentUser.uid}/watchLogs`), logEntry);
       }
     }
 
-    document.getElementById("markCompletedBtn").addEventListener("click", () => saveCurrentProgress(true, 0));
+    document.getElementById("markCompletedBtn").addEventListener("click", async () => {
+      await flushToFirestore(true);
+    });
 
     window.closePlayerModal = async function() {
-      stopProgressTracking();
-      await saveCurrentProgress(false, 0);
-      if (ytPlayer) { ytPlayer.destroy(); ytPlayer = null; }
+      stopTrackingTimers();
+      await flushToFirestore(false);
+      clearSmallLivePointer();
+
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch {}
+        ytPlayer = null;
+      }
+      document.getElementById("ytPlayerHost").innerHTML = "";
+      activeVideo = null;
       isPlayerOpen = false;
+
       const modal = document.getElementById("playerModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
+
       renderShowsGrid();
       renderManageList();
       if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
         openShowDetail(selectedShowId);
       }
     };
+
+    // حفظ فوري في المؤشر الصغير عند إخفاء التطبيق أو إغلاقه أو انقطاع الطاقة
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isPlayerOpen) {
+        syncSnapshotToMemoryAndLocal(false);
+        flushToFirestore(false);
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (isPlayerOpen) {
+        syncSnapshotToMemoryAndLocal(false);
+      }
+    });
 
     function formatSeconds(sec) {
       const m = Math.floor(sec / 60);
