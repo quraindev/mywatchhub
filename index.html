@@ -113,7 +113,7 @@
 
       <!-- 1. تبويب البرامج -->
       <section id="tab-shows" class="space-y-8">
-        <!-- قسم أكمل المشاهدة (حد أقصى 5 فيديوهات غير مكتملة) -->
+        <!-- قسم أكمل المشاهدة (حد أقصى 5 فيديوهات غير مكتملة مرتبة حسب الأقل وقتاً متبقياً) -->
         <div id="continueWatchingSection" class="hidden space-y-3">
           <div class="flex items-center justify-between">
             <h2 class="text-sm font-bold text-white">أكمل المشاهدة</h2>
@@ -542,16 +542,19 @@
         if (!ptr?.vId || typeof ptr.sec !== "number" || ptr.sec <= 0) return;
 
         const prev = progressMap[ptr.vId] || {};
+        if (prev.completed) return;
+
         const prevSec = Number(prev.seconds || 0);
         if (ptr.sec > prevSec) {
           const dur = Number(ptr.dur || prev.duration || 1);
           const pct = ptr.done ? 100 : Math.min(100, Math.round((ptr.sec / dur) * 100));
+          const completed = Boolean(ptr.done || pct >= 90);
           progressMap[ptr.vId] = {
             ...prev,
             seconds: ptr.sec,
             duration: dur,
-            percent: pct,
-            completed: Boolean(prev.completed || ptr.done || pct >= 90),
+            percent: completed ? 100 : pct,
+            completed,
             updatedAt: Date.now()
           };
           if (currentUser) {
@@ -563,11 +566,15 @@
 
     function writeSmallLivePointer(videoId, seconds, duration, completed, category) {
       try {
+        if (completed) {
+          localStorage.removeItem(LIVE_POINTER_KEY);
+          return;
+        }
         const payload = {
           vId: videoId,
           sec: Math.floor(seconds || 0),
           dur: Math.floor(duration || 0),
-          done: Boolean(completed),
+          done: false,
           cat: category || "",
           ts: Date.now()
         };
@@ -759,6 +766,24 @@
       return Boolean(progressMap[videoId]?.hiddenFromList);
     }
 
+    function getRemainingSeconds(videoId, episodeDurationLabel = "") {
+      const p = progressMap[videoId] || {};
+      const sec = Number(p.seconds || 0);
+      let dur = Number(p.duration || 0);
+
+      if (!dur && episodeDurationLabel) {
+        const parts = String(episodeDurationLabel).split(":").map(Number);
+        if (parts.length === 3) dur = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        else if (parts.length === 2) dur = parts[0] * 60 + parts[1];
+      }
+
+      if (dur > 0) {
+        return Math.max(0, Math.round(dur - sec));
+      }
+      const pct = Math.max(1, Math.min(99, getVideoPercent(videoId)));
+      return (100 - pct) * 10;
+    }
+
     function getFilteredEpisodesByAge(episodes, maxAgeDays) {
       const days = Number(maxAgeDays || 0);
       if (!days) return episodes || [];
@@ -790,7 +815,7 @@
       return [...uncompleted, ...completed];
     }
 
-    // تجميع الفيديوهات غير المكتملة من البرامج والقوائم (حد أقصى 5)
+    // تجميع الفيديوهات غير المكتملة وترتيبها حسب الأقل وقتاً متبقياً للانتهاء (حد أقصى 5)
     function getContinueWatchingItems(limit = CONTINUE_WATCHING_MAX) {
       const items = [];
       const seenVideoIds = new Set();
@@ -808,13 +833,13 @@
               show,
               episode: ep,
               percent: pct,
-              updatedAt: Number(progressMap[ep.videoId]?.updatedAt || 0)
+              remainingSec: getRemainingSeconds(ep.videoId, ep.durationLabel)
             });
           }
         }
       }
 
-      items.sort((a, b) => b.updatedAt - a.updatedAt);
+      items.sort((a, b) => a.remainingSec - b.remainingSec);
       return items.slice(0, limit);
     }
 
@@ -866,7 +891,6 @@
       }).join("");
     }
 
-    // حذف الفيديو من «أكمل المشاهدة» ومن قائمته الأساسية ثم تعويضه بفيديو غير مكتمل آخر ليكتمل العدد للخمسة
     window.removeContinueVideoEverywhere = async function(videoId) {
       if (!currentUser || !videoId) return;
 
@@ -1503,6 +1527,7 @@
         updatedAt: Date.now()
       };
       progressMap[videoId] = updated;
+      if (markDone) clearSmallLivePointer();
       updateEpisodeCardInDom(videoId);
       renderContinueWatching();
       renderShowsGrid();
@@ -1708,14 +1733,15 @@
           onReady: () => {
             document.getElementById("playerProgressText").textContent = "جاهز للتشغيل • مزامنة كل 5 دقائق";
           },
-          onStateChange: (event) => {
+          onStateChange: async (event) => {
             if (event.data === window.YT.PlayerState.PLAYING) {
               lastLocalTickAt = Date.now();
               startTrackingTimers();
             } else {
               stopTrackingTimers();
-              syncSnapshotToMemoryAndLocal(event.data === window.YT.PlayerState.ENDED);
-              flushToFirestore(false);
+              const isEnded = event.data === window.YT.PlayerState.ENDED;
+              syncSnapshotToMemoryAndLocal(isEnded);
+              await flushToFirestore(isEnded);
             }
           }
         }
@@ -1756,9 +1782,11 @@
       const completed = forceComplete || percent >= 90;
 
       const prev = progressMap[activeVideo.episode.videoId] || {};
+      const finalSeconds = completed ? duration : current;
+
       progressMap[activeVideo.episode.videoId] = {
         ...prev,
-        seconds: current,
+        seconds: finalSeconds,
         duration,
         percent: completed ? 100 : percent,
         completed,
@@ -1767,7 +1795,7 @@
 
       writeSmallLivePointer(
         activeVideo.episode.videoId,
-        current,
+        finalSeconds,
         duration,
         completed,
         activeVideo.show?.category || ""
@@ -1786,6 +1814,9 @@
       const record = progressMap[vid];
       if (record) {
         await setDoc(doc(db, `users/${currentUser.uid}/progress/${vid}`), record);
+        if (record.completed) {
+          clearSmallLivePointer();
+        }
       }
 
       if (pendingWatchSeconds > 0 && activeVideo.show?.category) {
@@ -1806,8 +1837,8 @@
 
     window.closePlayerModal = async function() {
       stopTrackingTimers();
-      await flushToFirestore(false);
-      clearSmallLivePointer();
+      const wasCompleted = Boolean(activeVideo && isVideoCompleted(activeVideo.episode.videoId));
+      await flushToFirestore(wasCompleted);
 
       if (ytPlayer) {
         try { ytPlayer.destroy(); } catch {}
