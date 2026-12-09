@@ -447,21 +447,28 @@
   <!-- ==================== نافذة مشغل الفيديو المدمج (تُبنى وتُدمّر عند الطلب فقط) ==================== -->
   <div id="playerModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/90">
     <div class="panel w-full max-w-4xl rounded-2xl overflow-hidden flex flex-col">
-      <div class="px-4 py-3 flex items-center justify-between border-b border-purple-500/15">
+      <div class="px-4 py-3 flex items-center justify-between gap-2 border-b border-purple-500/15">
         <div class="min-w-0">
           <p id="playerShowName" class="text-[11px] text-purpleLight"></p>
           <h3 id="playerVideoTitle" class="text-sm font-bold text-white truncate"></h3>
         </div>
-        <button onclick="closePlayerModal()" class="px-3 py-1.5 rounded-lg bg-bgElevated hover:bg-rose-500/20 text-xs text-purpleLight hover:text-white">
-          إغلاق وحفظ ✕
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="restartPlayerBtn" onclick="restartCurrentPlayer()"
+            class="px-3 py-1.5 rounded-lg bg-bgElevated hover:bg-purplePrimary/25 text-xs text-purpleLight hover:text-white border border-purple-500/20">
+            إعادة تشغيل ↻
+          </button>
+          <button type="button" onclick="closePlayerModal()"
+            class="px-3 py-1.5 rounded-lg bg-bgElevated hover:bg-rose-500/20 text-xs text-purpleLight hover:text-white">
+            إغلاق وحفظ ✕
+          </button>
+        </div>
       </div>
       <div class="aspect-video w-full bg-black">
         <div id="ytPlayerHost" class="w-full h-full"></div>
       </div>
       <div class="px-4 py-2.5 bg-bgMain flex items-center justify-between text-xs text-purpleLight/80">
         <span id="playerProgressText">يتم حفظ الوقت محلياً ومزامنته كل 5 دقائق...</span>
-        <button id="markCompletedBtn" class="text-purpleLight hover:underline">تحديد كمكتمل ✓</button>
+        <button type="button" id="markCompletedBtn" class="text-purpleLight hover:underline">تحديد كمكتمل ✓</button>
       </div>
     </div>
   </div>
@@ -492,7 +499,6 @@
     let hasCheckedDailySync = false;
 
     let searchPool = [];
-    let searchCursor = 0;
     let lastSearchQuery = "";
 
     let ytPlayer = null;
@@ -520,33 +526,32 @@
       if (lastDay === getTodayKey()) {
         el.textContent = "تم التحديث اليوم";
       } else {
-        el.textContent = "بانتظار التحديث اليومي";
+        el.textContent = "فحص يومي بالخلفية";
       }
     }
 
-    // استعادة أي تقدم لحظي محفوظ في المؤشر الصغير إذا أغلق التطبيق أو انطفأ الجهاز فجأة
     function recoverCrashPointerIfAny() {
       try {
         const raw = localStorage.getItem(LIVE_POINTER_KEY);
         if (!raw) return;
         const ptr = JSON.parse(raw);
-        if (!ptr?.videoId || typeof ptr.seconds !== "number" || ptr.seconds <= 0) return;
+        if (!ptr?.vId || typeof ptr.sec !== "number" || ptr.sec <= 0) return;
 
-        const prev = progressMap[ptr.videoId] || {};
+        const prev = progressMap[ptr.vId] || {};
         const prevSec = Number(prev.seconds || 0);
-        if (ptr.seconds > prevSec) {
-          const dur = Number(ptr.duration || prev.duration || 1);
-          const pct = ptr.completed ? 100 : Math.min(100, Math.round((ptr.seconds / dur) * 100));
-          progressMap[ptr.videoId] = {
+        if (ptr.sec > prevSec) {
+          const dur = Number(ptr.dur || prev.duration || 1);
+          const pct = ptr.done ? 100 : Math.min(100, Math.round((ptr.sec / dur) * 100));
+          progressMap[ptr.vId] = {
             ...prev,
-            seconds: ptr.seconds,
+            seconds: ptr.sec,
             duration: dur,
             percent: pct,
-            completed: Boolean(prev.completed || ptr.completed || pct >= 90),
+            completed: Boolean(prev.completed || ptr.done || pct >= 90),
             updatedAt: Date.now()
           };
           if (currentUser) {
-            setDoc(doc(db, `users/${currentUser.uid}/progress/${ptr.videoId}`), progressMap[ptr.videoId]);
+            setDoc(doc(db, `users/${currentUser.uid}/progress/${ptr.vId}`), progressMap[ptr.vId]);
           }
         }
       } catch {}
@@ -594,23 +599,24 @@
       return ytApiReadyPromise;
     }
 
-    onAuthStateChanged(auth, async (user) => {
+    // إظهار التطبيق فوراً عند تسجيل الدخول، وتشغيل جلب البيانات وفحص التحديث اليومي بدون حجب الواجهة
+    onAuthStateChanged(auth, (user) => {
       if (user) {
         currentUser = user;
         loginView.classList.add("hidden");
         appShell.classList.remove("hidden");
-        await loadAllUserData();
-        recoverCrashPointerIfAny();
         updateDailySyncBadge();
 
-        // فحص هل تم التحديث اليوم؟ إذا تم مسبقاً لا يحدث تلقائياً، وإلا يحدث مرة واحدة فقط لليوم
-        if (!hasCheckedDailySync) {
-          hasCheckedDailySync = true;
-          const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
-          if (lastDay !== getTodayKey()) {
-            await syncYoutubeShows({ showAlertOnError: false, markToday: true });
+        loadAllUserData().then(() => {
+          recoverCrashPointerIfAny();
+          if (!hasCheckedDailySync) {
+            hasCheckedDailySync = true;
+            const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
+            if (lastDay !== getTodayKey()) {
+              syncYoutubeShows({ showAlertOnError: false, markToday: true });
+            }
           }
-        }
+        });
       } else {
         currentUser = null;
         hasCheckedDailySync = false;
@@ -643,20 +649,28 @@
 
     async function loadAllUserData() {
       const uid = currentUser.uid;
-      const showsSnap = await getDocs(collection(db, `users/${uid}/shows`));
+      const [showsSnap, progSnap, logsSnap] = await Promise.all([
+        getDocs(collection(db, `users/${uid}/shows`)),
+        getDocs(collection(db, `users/${uid}/progress`)),
+        getDocs(collection(db, `users/${uid}/watchLogs`))
+      ]);
+
       shows = showsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
 
-      const progSnap = await getDocs(collection(db, `users/${uid}/progress`));
       progressMap = {};
       progSnap.forEach(d => { progressMap[d.id] = d.data(); });
 
-      const logsSnap = await getDocs(collection(db, `users/${uid}/watchLogs`));
       watchLogs = logsSnap.docs.map(d => d.data());
 
       renderCategoryFilters();
       renderShowsGrid();
       renderManageList();
-      renderStats();
+      if (!document.getElementById("tab-stats").classList.contains("hidden")) {
+        renderStats();
+      }
+      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(selectedShowId);
+      }
     }
 
     window.switchTab = function(tabName) {
@@ -899,7 +913,6 @@
       return episodes;
     }
 
-    // البحث السريع: يبدأ بـ 3 نتائج فقط، وعند طلب زيادة يجلب 3 جديدة فقط
     async function runYoutubeQuickSearch(query, appendMore = false) {
       const apiKey = APP_CONFIG.youtubeApiKey;
       const statusEl = document.getElementById("quickSearchStatus");
@@ -926,7 +939,6 @@
 
           searchPool = await enrichEpisodesWithDurations(items);
           lastSearchQuery = query;
-          searchCursor = searchPool.length;
         } catch (err) {
           statusEl.textContent = "تعذر البحث: " + err.message;
           btn.disabled = false;
@@ -962,7 +974,6 @@
           if (fresh.length > 0) {
             const enriched = await enrichEpisodesWithDurations(fresh);
             searchPool = [...searchPool, ...enriched];
-            searchCursor = searchPool.length;
           }
         } catch (err) {
           statusEl.textContent = "تعذر جلب نتائج إضافية: " + err.message;
@@ -1211,7 +1222,6 @@
       }).join("");
     }
 
-    // تحديث بطاقة فيديو محددة مباشرة في الـ DOM بدون إعادة بناء كل القائمة
     function updateEpisodeCardInDom(videoId) {
       const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
       if (!card) return false;
@@ -1244,7 +1254,6 @@
         actionBtn.setAttribute("onclick", `toggleVideoCompleted('${videoId}', ${!isDone})`);
       }
 
-      // نقل البطاقة المكتملة إلى آخر القائمة في الـ DOM دون إعادة رسم بقية البطاقات
       if (isDone) {
         const list = document.getElementById("episodesList");
         if (list && card.parentElement === list) {
@@ -1534,7 +1543,40 @@
       }
     });
 
-    // إنشاء مشغل يوتيوب عند الطلب فقط وتدميره بالكامل عند الإغلاق
+    async function mountYouTubePlayerInstance(videoId, startSeconds) {
+      stopTrackingTimers();
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch {}
+        ytPlayer = null;
+      }
+
+      const host = document.getElementById("ytPlayerHost");
+      host.innerHTML = `<div id="ytPlayerDynamic"></div>`;
+
+      await loadYouTubeIframeApiOnce();
+      if (!isPlayerOpen || !activeVideo || activeVideo.episode.videoId !== videoId) return;
+
+      ytPlayer = new window.YT.Player("ytPlayerDynamic", {
+        videoId,
+        playerVars: { autoplay: 1, start: Math.max(0, Math.floor(startSeconds || 0)), rel: 0 },
+        events: {
+          onReady: () => {
+            document.getElementById("playerProgressText").textContent = "جاهز للتشغيل • مزامنة كل 5 دقائق";
+          },
+          onStateChange: (event) => {
+            if (event.data === window.YT.PlayerState.PLAYING) {
+              lastLocalTickAt = Date.now();
+              startTrackingTimers();
+            } else {
+              stopTrackingTimers();
+              syncSnapshotToMemoryAndLocal(event.data === window.YT.PlayerState.ENDED);
+              flushToFirestore(false);
+            }
+          }
+        }
+      });
+    }
+
     window.openPlayerModal = async function(show, episode) {
       isPlayerOpen = true;
       activeVideo = { show, episode };
@@ -1552,33 +1594,22 @@
       const saved = progressMap[episode.videoId];
       const startSeconds = (saved && !saved.completed && saved.seconds) ? Math.floor(saved.seconds) : 0;
 
-      await loadYouTubeIframeApiOnce();
-      if (!isPlayerOpen) return;
+      await mountYouTubePlayerInstance(episode.videoId, startSeconds);
+    };
 
-      const host = document.getElementById("ytPlayerHost");
-      host.innerHTML = `<div id="ytPlayerDynamic"></div>`;
-
-      ytPlayer = new window.YT.Player("ytPlayerDynamic", {
-        videoId: episode.videoId,
-        playerVars: { autoplay: 1, start: startSeconds, rel: 0, modestbranding: 1 },
-        events: {
-          onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.PLAYING) {
-              lastLocalTickAt = Date.now();
-              startTrackingTimers();
-            } else {
-              stopTrackingTimers();
-              syncSnapshotToMemoryAndLocal(event.data === window.YT.PlayerState.ENDED);
-              flushToFirestore(false);
-            }
-          }
-        }
-      });
+    window.restartCurrentPlayer = async function() {
+      if (!activeVideo || !isPlayerOpen) return;
+      stopTrackingTimers();
+      syncSnapshotToMemoryAndLocal(false);
+      const vid = activeVideo.episode.videoId;
+      const saved = progressMap[vid];
+      const resumeSec = (saved && !saved.completed && saved.seconds) ? Math.floor(saved.seconds) : 0;
+      document.getElementById("playerProgressText").textContent = "جاري إعادة تشغيل المشغل...";
+      await mountYouTubePlayerInstance(vid, resumeSec);
     };
 
     function startTrackingTimers() {
       stopTrackingTimers();
-      // تحديث محلي خفيف كل 5 ثوانٍ في الذاكرة والمؤشر الصغير فقط (بدون إرهاق Firestore)
       localTickTimer = setInterval(() => {
         const now = Date.now();
         const deltaSec = Math.min(10, Math.max(0, Math.round((now - lastLocalTickAt) / 1000)));
@@ -1587,7 +1618,6 @@
         syncSnapshotToMemoryAndLocal(false);
       }, 5000);
 
-      // مزامنة قاعدة البيانات Firestore كل 5 دقائق
       firestoreSyncTimer = setInterval(() => {
         flushToFirestore(false);
       }, FIRESTORE_SYNC_INTERVAL_MS);
@@ -1684,7 +1714,6 @@
       }
     };
 
-    // حفظ فوري في المؤشر الصغير عند إخفاء التطبيق أو إغلاقه أو انقطاع الطاقة
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && isPlayerOpen) {
         syncSnapshotToMemoryAndLocal(false);
