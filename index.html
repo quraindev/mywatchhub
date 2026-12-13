@@ -112,7 +112,7 @@
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
-      <!-- 0. تبويب الرئيسية (فيديو واحد غير مكتمل من كل قناة/قائمة) -->
+      <!-- 0. تبويب الرئيسية (4 فيديوات بالصف، فيديو واحد غير مكتمل من كل قناة/قائمة) -->
       <section id="tab-home" class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -122,7 +122,7 @@
           <span id="homeFeedCount" class="text-xs text-purpleLight/60"></span>
         </div>
 
-        <div id="homeFeedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="homeFeedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
         <div id="emptyHomeFeedState" class="hidden text-center py-14 panel rounded-2xl">
           <p class="text-sm text-purpleLight/80 mb-3">لا توجد فيديوهات غير مكتملة متاحة في القائمات حالياً</p>
@@ -527,6 +527,26 @@
     const loginView = document.getElementById("loginView");
     const appShell = document.getElementById("appShell");
 
+    function getBestThumbnailUrl(thumbs, videoId = "") {
+      const best = thumbs?.maxres?.url || thumbs?.standard?.url || thumbs?.high?.url || thumbs?.medium?.url;
+      if (best) return best;
+      return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : "";
+    }
+
+    window.handleThumbError = function(imgEl, videoId) {
+      if (!imgEl || !videoId) return;
+      const step = Number(imgEl.dataset.fbStep || "0");
+      if (step === 0) {
+        imgEl.dataset.fbStep = "1";
+        imgEl.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      } else if (step === 1) {
+        imgEl.dataset.fbStep = "2";
+        imgEl.src = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+      } else {
+        imgEl.onerror = null;
+      }
+    };
+
     function getTodayKey() {
       const d = new Date();
       const y = d.getFullYear();
@@ -797,7 +817,6 @@
       });
     }
 
-    // ترتيب الحلقات في القناة/القائمة مع إبقاء الفيديوهات المكتملة ظاهرة ومحددة كمكتملة
     function getOrderedEpisodesForShow(show) {
       let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !isVideoHidden(ep.videoId));
@@ -817,7 +836,6 @@
       return [...uncompleted, ...completed];
     }
 
-    // اختيار أول فيديو غير مكتمل لكل قناة/قائمة لصفحة «الرئيسية»
     function getNextUncompletedEpisodeForShow(show) {
       let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !isVideoHidden(ep.videoId));
@@ -854,6 +872,7 @@
       empty.classList.add("hidden");
       grid.innerHTML = entries.map(({ show, episode }) => {
         const pct = getVideoPercent(episode.videoId);
+        const thumbSrc = getBestThumbnailUrl(null, episode.videoId) || episode.thumbnail || "";
         const durationBadge = episode.durationLabel
           ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${episode.durationLabel}</span>`
           : "";
@@ -861,7 +880,7 @@
         return `
           <div data-home-video-id="${episode.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
             <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
-              <img src="${episode.thumbnail || ''}" loading="lazy" class="w-full h-full object-cover" />
+              <img src="${thumbSrc}" onerror="handleThumbError(this, '${episode.videoId}')" loading="lazy" class="w-full h-full object-cover" />
               <button type="button" title="إخفاء الفيديو والانتقال للتالي"
                 onclick="event.stopPropagation(); hideVideoFromList('${episode.videoId}')"
                 class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
@@ -960,7 +979,7 @@
           return {
             videoId: vid,
             title: item.snippet.title,
-            thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.high?.url || "",
+            thumbnail: getBestThumbnailUrl(item.snippet.thumbnails, vid),
             publishedAt: item.snippet.publishedAt,
             durationLabel: existingDurationById[vid] || ""
           };
@@ -1019,7 +1038,7 @@
           episodes.push({
             videoId: item.id,
             title: item.snippet?.title || "فيديو يوتيوب",
-            thumbnail: item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`,
+            thumbnail: getBestThumbnailUrl(item.snippet?.thumbnails, item.id),
             publishedAt: item.snippet?.publishedAt || new Date().toISOString(),
             durationLabel: parseIsoDurationToLabel(item.contentDetails?.duration)
           });
@@ -1048,7 +1067,7 @@
               videoId: it.id.videoId,
               title: it.snippet?.title || "فيديو يوتيوب",
               channelTitle: it.snippet?.channelTitle || "يوتيوب",
-              thumbnail: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
+              thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, it.id.videoId),
               publishedAt: it.snippet?.publishedAt || ""
             }));
 
@@ -1080,7 +1099,7 @@
               videoId: vid,
               title: it.snippet?.title || "فيديو يوتيوب",
               channelTitle: it.snippet?.channelTitle || "يوتيوب",
-              thumbnail: it.snippet?.thumbnails?.medium?.url || it.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+              thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, vid),
               publishedAt: it.snippet?.publishedAt || ""
             });
             if (fresh.length === 3) break;
@@ -1123,7 +1142,7 @@
           <div onclick='openPlayerModal(${JSON.stringify(searchShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'
             class="panel rounded-xl overflow-hidden hover:border-purplePrimary/50 transition cursor-pointer flex flex-col">
             <div class="relative aspect-video bg-black">
-              <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
+              <img src="${ep.thumbnail}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
               ${durationBadge}
             </div>
             <div class="p-3 space-y-1">
@@ -1313,11 +1332,12 @@
         const latest = eps[0] || {};
         const pct = getVideoPercent(latest.videoId);
         const isNew = show.sourceType !== "custom" && !isVideoCompleted(latest.videoId) && pct < 5;
+        const thumbSrc = getBestThumbnailUrl(null, latest.videoId) || latest.thumbnail || "";
 
         return `
           <div onclick="openShowDetail('${show.id}')"
             class="group relative aspect-video rounded-xl overflow-hidden bg-bgCard border border-purple-500/20 cursor-pointer hover:border-purplePrimary transition">
-            <img src="${latest.thumbnail || ''}" alt="${show.name}" loading="lazy" class="w-full h-full object-cover" />
+            <img src="${thumbSrc}" onerror="handleThumbError(this, '${latest.videoId || ''}')" alt="${show.name}" loading="lazy" class="w-full h-full object-cover" />
             ${isNew ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-purplePrimary"></span>` : ""}
             <div class="absolute inset-0 bg-gradient-to-t from-bgMain via-bgMain/70 to-transparent flex flex-col justify-end p-3 pointer-events-none">
               <span class="text-[10px] text-purpleLight font-medium">${show.category}</span>
@@ -1396,6 +1416,7 @@
           const pct = getVideoPercent(ep.videoId);
           const isDone = isVideoCompleted(ep.videoId);
           const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
+          const thumbSrc = getBestThumbnailUrl(null, ep.videoId) || ep.thumbnail || "";
           const durationBadge = ep.durationLabel
             ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
             : "";
@@ -1404,7 +1425,7 @@
             return `
               <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
                 <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                  <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
+                  <img src="${thumbSrc}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
                   ${durationBadge}
                 </div>
                 <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
@@ -1421,7 +1442,7 @@
           return `
             <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
               <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                <img src="${ep.thumbnail}" loading="lazy" class="w-full h-full object-cover" />
+                <img src="${thumbSrc}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
 
                 <button type="button" title="إخفاء الفيديو"
                   onclick="event.stopPropagation(); hideVideoFromList('${ep.videoId}')"
