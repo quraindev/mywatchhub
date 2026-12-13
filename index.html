@@ -90,7 +90,8 @@
         </div>
 
         <nav class="flex items-center gap-1 bg-bgMain p-1 rounded-xl border border-purple-500/15">
-          <button data-tab="shows" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white">برامجي</button>
+          <button data-tab="home" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white">الرئيسية</button>
+          <button data-tab="lists" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">القائمات</button>
           <button data-tab="stats" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإحصائيات</button>
           <button data-tab="manage" class="nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white">الإدارة</button>
         </nav>
@@ -111,17 +112,28 @@
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
-      <!-- 1. تبويب البرامج -->
-      <section id="tab-shows" class="space-y-8">
-        <!-- قسم أكمل المشاهدة (حد أقصى 5 فيديوهات غير مكتملة مرتبة حسب الأقل وقتاً متبقياً) -->
-        <div id="continueWatchingSection" class="hidden space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-white">أكمل المشاهدة</h2>
-            <span id="continueWatchingCount" class="text-[11px] text-purpleLight/60"></span>
+      <!-- 0. تبويب الرئيسية (فيديو واحد غير مكتمل من كل قناة/قائمة) -->
+      <section id="tab-home" class="space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-white">الرئيسية</h2>
+            <p class="text-xs text-purpleLight/70">فيديو غير مكتمل واحد من كل قناة أو قائمة؛ عند إنهائه ينتقل للتالي</p>
           </div>
-          <div id="continueWatchingGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5"></div>
+          <span id="homeFeedCount" class="text-xs text-purpleLight/60"></span>
         </div>
 
+        <div id="homeFeedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div id="emptyHomeFeedState" class="hidden text-center py-14 panel rounded-2xl">
+          <p class="text-sm text-purpleLight/80 mb-3">لا توجد فيديوهات غير مكتملة متاحة في القائمات حالياً</p>
+          <button onclick="switchTab('lists')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
+            استعراض القائمات
+          </button>
+        </div>
+      </section>
+
+      <!-- 1. تبويب القائمات -->
+      <section id="tab-lists" class="hidden space-y-8">
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1">
@@ -143,7 +155,7 @@
           </div>
         </div>
 
-        <!-- صندوق البحث السريع في نهاية صفحة برامجي (3 نتائج + طلب زيادة عند الحاجة) -->
+        <!-- صندوق البحث السريع في نهاية صفحة القائمات (3 نتائج + طلب زيادة عند الحاجة) -->
         <div class="panel rounded-2xl p-5 space-y-4">
           <form id="quickSearchForm" class="flex items-center gap-2.5">
             <input id="quickSearchInput" type="text" required placeholder="ابحثي في يوتيوب عن فيديو..."
@@ -168,8 +180,8 @@
       <!-- 2. شاشة استعراض حلقات برنامج أو قائمة محددة -->
       <section id="tab-show-detail" class="hidden space-y-5">
         <div class="flex items-center justify-between gap-3">
-          <button onclick="switchTab('shows')" class="flex items-center gap-1.5 text-xs text-purpleLight hover:text-white bg-bgElevated px-3 py-2 rounded-xl border border-purple-500/15">
-            <span>→</span> رجوع للبرامج
+          <button onclick="switchTab('lists')" class="flex items-center gap-1.5 text-xs text-purpleLight hover:text-white bg-bgElevated px-3 py-2 rounded-xl border border-purple-500/15">
+            <span>→</span> رجوع للقائمات
           </button>
           <div class="text-left">
             <h2 id="detailShowTitle" class="text-base font-bold text-white"></h2>
@@ -489,7 +501,6 @@
     const LAST_SYNC_DAY_KEY = "mwh_last_sync_day_v1";
     const LIVE_POINTER_KEY = "mwh_live_ptr_v1";
     const FIRESTORE_SYNC_INTERVAL_MS = 5 * 60 * 1000;
-    const CONTINUE_WATCHING_MAX = 5;
 
     let currentUser = null;
     let shows = [];
@@ -526,6 +537,7 @@
 
     function updateDailySyncBadge() {
       const el = document.getElementById("dailySyncStatus");
+      if (!el) return;
       const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
       if (lastDay === getTodayKey()) {
         el.textContent = "تم التحديث اليوم";
@@ -657,6 +669,19 @@
 
     document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));
 
+    function refreshAllViews() {
+      renderHomeFeed();
+      renderCategoryFilters();
+      renderShowsGrid();
+      renderManageList();
+      if (!document.getElementById("tab-stats").classList.contains("hidden")) {
+        renderStats();
+      }
+      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(selectedShowId);
+      }
+    }
+
     async function loadAllUserData() {
       const uid = currentUser.uid;
       const [showsSnap, progSnap, logsSnap] = await Promise.all([
@@ -672,33 +697,27 @@
 
       watchLogs = logsSnap.docs.map(d => d.data());
 
-      renderCategoryFilters();
-      renderContinueWatching();
-      renderShowsGrid();
-      renderManageList();
-      if (!document.getElementById("tab-stats").classList.contains("hidden")) {
-        renderStats();
-      }
-      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
-        openShowDetail(selectedShowId);
-      }
+      refreshAllViews();
     }
 
     window.switchTab = function(tabName) {
-      ["shows", "show-detail", "stats", "manage"].forEach(t => {
+      ["home", "lists", "show-detail", "stats", "manage"].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add("hidden");
       });
       document.getElementById(`tab-${tabName}`).classList.remove("hidden");
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
-        const isTarget = btn.dataset.tab === tabName || (tabName === "show-detail" && btn.dataset.tab === "shows");
+        const isTarget =
+          btn.dataset.tab === tabName ||
+          (tabName === "show-detail" && btn.dataset.tab === "lists");
         btn.className = isTarget
           ? "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition bg-purplePrimary text-white"
           : "nav-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition text-purpleLight/70 hover:text-white";
       });
 
-      if (tabName === "shows") {
-        renderContinueWatching();
+      if (tabName === "home") {
+        renderHomeFeed();
+      } else if (tabName === "lists") {
         renderShowsGrid();
       } else if (tabName === "stats") {
         renderStats();
@@ -766,24 +785,6 @@
       return Boolean(progressMap[videoId]?.hiddenFromList);
     }
 
-    function getRemainingSeconds(videoId, episodeDurationLabel = "") {
-      const p = progressMap[videoId] || {};
-      const sec = Number(p.seconds || 0);
-      let dur = Number(p.duration || 0);
-
-      if (!dur && episodeDurationLabel) {
-        const parts = String(episodeDurationLabel).split(":").map(Number);
-        if (parts.length === 3) dur = parts[0] * 3600 + parts[1] * 60 + parts[2];
-        else if (parts.length === 2) dur = parts[0] * 60 + parts[1];
-      }
-
-      if (dur > 0) {
-        return Math.max(0, Math.round(dur - sec));
-      }
-      const pct = Math.max(1, Math.min(99, getVideoPercent(videoId)));
-      return (100 - pct) * 10;
-    }
-
     function getFilteredEpisodesByAge(episodes, maxAgeDays) {
       const days = Number(maxAgeDays || 0);
       if (!days) return episodes || [];
@@ -796,6 +797,7 @@
       });
     }
 
+    // ترتيب الحلقات في القناة/القائمة مع إبقاء الفيديوهات المكتملة ظاهرة ومحددة كمكتملة
     function getOrderedEpisodesForShow(show) {
       let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !isVideoHidden(ep.videoId));
@@ -815,116 +817,80 @@
       return [...uncompleted, ...completed];
     }
 
-    // تجميع الفيديوهات غير المكتملة وترتيبها حسب الأقل وقتاً متبقياً للانتهاء (حد أقصى 5)
-    function getContinueWatchingItems(limit = CONTINUE_WATCHING_MAX) {
-      const items = [];
-      const seenVideoIds = new Set();
+    // اختيار أول فيديو غير مكتمل لكل قناة/قائمة لصفحة «الرئيسية»
+    function getNextUncompletedEpisodeForShow(show) {
+      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
+        .filter(ep => !isVideoHidden(ep.videoId));
 
+      if (show.sourceType !== "custom" && show.sortOrder === "oldest") {
+        list = [...list].reverse();
+      }
+
+      return list.find(ep => !isVideoCompleted(ep.videoId)) || null;
+    }
+
+    function renderHomeFeed() {
+      const grid = document.getElementById("homeFeedGrid");
+      const empty = document.getElementById("emptyHomeFeedState");
+      const countEl = document.getElementById("homeFeedCount");
+      if (!grid || !empty) return;
+
+      const entries = [];
       for (const show of shows) {
-        if (activeCategory !== "ALL" && show.category !== activeCategory) continue;
-        const eps = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays);
-        for (const ep of eps) {
-          if (!ep?.videoId || seenVideoIds.has(ep.videoId)) continue;
-          if (isVideoHidden(ep.videoId) || isVideoCompleted(ep.videoId)) continue;
-          const pct = getVideoPercent(ep.videoId);
-          if (pct > 0 && pct < 100) {
-            seenVideoIds.add(ep.videoId);
-            items.push({
-              show,
-              episode: ep,
-              percent: pct,
-              remainingSec: getRemainingSeconds(ep.videoId, ep.durationLabel)
-            });
-          }
+        const ep = getNextUncompletedEpisodeForShow(show);
+        if (ep) {
+          entries.push({ show, episode: ep });
         }
       }
 
-      items.sort((a, b) => a.remainingSec - b.remainingSec);
-      return items.slice(0, limit);
-    }
+      if (countEl) countEl.textContent = `${entries.length} قناة/قائمة`;
 
-    function renderContinueWatching() {
-      const section = document.getElementById("continueWatchingSection");
-      const grid = document.getElementById("continueWatchingGrid");
-      const countEl = document.getElementById("continueWatchingCount");
-      if (!section || !grid) return;
-
-      const items = getContinueWatchingItems(CONTINUE_WATCHING_MAX);
-      if (items.length === 0) {
-        section.classList.add("hidden");
+      if (entries.length === 0) {
         grid.innerHTML = "";
+        empty.classList.remove("hidden");
         return;
       }
 
-      section.classList.remove("hidden");
-      if (countEl) countEl.textContent = `${items.length} / ${CONTINUE_WATCHING_MAX}`;
-
-      grid.innerHTML = items.map(({ show, episode, percent }) => {
+      empty.classList.add("hidden");
+      grid.innerHTML = entries.map(({ show, episode }) => {
+        const pct = getVideoPercent(episode.videoId);
         const durationBadge = episode.durationLabel
-          ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[10px] font-medium tabular-nums">${episode.durationLabel}</span>`
+          ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${episode.durationLabel}</span>`
           : "";
 
         return `
-          <div data-continue-video-id="${episode.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+          <div data-home-video-id="${episode.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
             <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
               <img src="${episode.thumbnail || ''}" loading="lazy" class="w-full h-full object-cover" />
-              <button type="button" title="حذف من أكمل المشاهدة ومن القائمة الأساسية"
-                onclick="event.stopPropagation(); removeContinueVideoEverywhere('${episode.videoId}')"
+              <button type="button" title="إخفاء الفيديو والانتقال للتالي"
+                onclick="event.stopPropagation(); hideVideoFromList('${episode.videoId}')"
                 class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
                 ✕
               </button>
               ${durationBadge}
-              <span class="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bgMain/90 text-purpleLight border border-purple-400/30">
-                ${percent}٪
-              </span>
-              <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                <div class="h-full bg-purplePrimary" style="width: ${percent}%"></div>
-              </div>
+              ${pct > 0 ? `
+                <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-bgMain/90 text-purpleLight border border-purple-400/30">
+                  مكتمل ${pct}٪
+                </span>
+                <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
+                  <div class="h-full bg-purplePrimary" style="width: ${pct}%"></div>
+                </div>
+              ` : ""}
             </div>
-            <div class="p-3 flex-1 flex flex-col justify-between gap-1 cursor-pointer"
-              onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
-              <span class="text-[10px] text-purpleLight/70 truncate">${show.name}</span>
-              <h4 class="text-xs font-semibold text-white line-clamp-2 leading-snug">${episode.title}</h4>
+            <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-purpleLight/70">
+                <span class="font-semibold text-purpleLight truncate cursor-pointer" onclick="openShowDetail('${show.id}')">${show.name}</span>
+                <span class="shrink-0">${show.category}</span>
+              </div>
+              <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-relaxed cursor-pointer"
+                onclick='openPlayerModal(${JSON.stringify(show).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
+                ${episode.title}
+              </h3>
             </div>
           </div>
         `;
       }).join("");
     }
-
-    window.removeContinueVideoEverywhere = async function(videoId) {
-      if (!currentUser || !videoId) return;
-
-      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false };
-      progressMap[videoId] = {
-        ...prev,
-        hiddenFromList: true,
-        updatedAt: Date.now()
-      };
-
-      const updatedShows = [];
-      for (const show of shows) {
-        const beforeLen = (show.episodes || []).length;
-        const filteredEps = (show.episodes || []).filter(ep => ep.videoId !== videoId);
-        if (filteredEps.length !== beforeLen) {
-          show.episodes = filteredEps;
-          show.updatedAt = Date.now();
-          updatedShows.push(show);
-        }
-      }
-
-      renderContinueWatching();
-      renderShowsGrid();
-      renderManageList();
-      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
-        openShowDetail(selectedShowId);
-      }
-
-      const writes = [
-        setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), progressMap[videoId]),
-        ...updatedShows.map(s => setDoc(doc(db, `users/${currentUser.uid}/shows/${s.id}`), s))
-      ];
-      await Promise.all(writes);
-    };
 
     async function resolvePlaylistIdFromUrl(url) {
       const apiKey = APP_CONFIG.youtubeApiKey;
@@ -1217,10 +1183,7 @@
         document.getElementById("showUncompletedLimitInput").value = "3";
         document.getElementById("showSortOrderInput").value = "newest";
         statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
-        renderCategoryFilters();
-        renderContinueWatching();
-        renderShowsGrid();
-        renderManageList();
+        refreshAllViews();
       } catch (err) {
         statusEl.textContent = "خطأ: " + err.message;
       } finally {
@@ -1262,10 +1225,7 @@
 
         e.target.reset();
         statusEl.textContent = `تم إنشاء القائمة "${name}" وتجميع ${episodes.length} فيديو بنجاح!`;
-        renderCategoryFilters();
-        renderContinueWatching();
-        renderShowsGrid();
-        renderManageList();
+        refreshAllViews();
       } catch (err) {
         statusEl.textContent = "خطأ: " + err.message;
       } finally {
@@ -1298,13 +1258,7 @@
         }
 
         if (!isPlayerOpen) {
-          renderCategoryFilters();
-          renderContinueWatching();
-          renderShowsGrid();
-          renderManageList();
-          if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
-            openShowDetail(selectedShowId);
-          }
+          refreshAllViews();
         }
       } catch (err) {
         if (showAlertOnError) alert("حدث خطأ أثناء التحديث: " + err.message);
@@ -1329,7 +1283,6 @@
         btn.addEventListener("click", () => {
           activeCategory = btn.dataset.cat;
           renderCategoryFilters();
-          renderContinueWatching();
           renderShowsGrid();
         });
       });
@@ -1529,7 +1482,7 @@
       progressMap[videoId] = updated;
       if (markDone) clearSmallLivePointer();
       updateEpisodeCardInDom(videoId);
-      renderContinueWatching();
+      renderHomeFeed();
       renderShowsGrid();
       await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
     };
@@ -1547,7 +1500,7 @@
       const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
       if (card) card.remove();
 
-      renderContinueWatching();
+      renderHomeFeed();
       renderShowsGrid();
       await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated);
     };
@@ -1609,7 +1562,7 @@
             await setDoc(doc(db, `users/${currentUser.uid}/progress/${ep.videoId}`), progressMap[ep.videoId]);
           }
         }
-        renderContinueWatching();
+        renderHomeFeed();
         renderShowsGrid();
         if (selectedShowId === show.id) openShowDetail(show.id);
         alert("تمت إعادة إظهار جميع الفيديوهات المخفية لهذه القائمة.");
@@ -1684,7 +1637,7 @@
 
         closeEditShowModal();
         renderCategoryFilters();
-        renderContinueWatching();
+        renderHomeFeed();
         renderShowsGrid();
         renderManageList();
 
@@ -1852,7 +1805,7 @@
       modal.classList.add("hidden");
       modal.classList.remove("flex");
 
-      renderContinueWatching();
+      renderHomeFeed();
       renderShowsGrid();
       renderManageList();
       if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
@@ -1933,7 +1886,7 @@
       await deleteDoc(doc(db, `users/${currentUser.uid}/shows/${showId}`));
       shows = shows.filter(s => s.id !== showId);
       renderCategoryFilters();
-      renderContinueWatching();
+      renderHomeFeed();
       renderShowsGrid();
       renderManageList();
     };
