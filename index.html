@@ -117,7 +117,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-white">الرئيسية</h2>
-            <p class="text-xs text-purpleLight/70">أولاً أي فيديو بدأتِ مشاهدته (ولو لم يكن الأحدث)، ثم فيديو غير مشاهد من كل مصدر؛ بعشوائية تتجدد عند كل فتح</p>
+            <p class="text-xs text-purpleLight/70">فيديو غير مكتمل واحد لكل قناة/قائمة؛ أولاً الفيديوهات قيد المشاهدة ثم غير المشاهدة بعشوائية تتجدد عند كل فتح</p>
           </div>
           <span id="homeFeedCount" class="text-xs text-purpleLight/60"></span>
         </div>
@@ -178,7 +178,7 @@
       </section>
 
       <!-- 2. شاشة استعراض حلقات برنامج أو قائمة محددة -->
-      <section id="tab-show-detail" class="hidden space-y-5">
+      <section id="tab-show-detail" class="hidden space-y-6">
         <div class="flex items-center justify-between gap-3">
           <button onclick="switchTab('lists')" class="flex items-center gap-1.5 text-xs text-purpleLight hover:text-white bg-bgElevated px-3 py-2 rounded-xl border border-purple-500/15">
             <span>→</span> رجوع للقائمات
@@ -189,7 +189,15 @@
           </div>
         </div>
 
-        <div id="episodesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-purpleLight">الفيديوهات غير المكتملة</h3>
+          <div id="episodesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <div id="completedEpisodesSection" class="hidden space-y-3 pt-2 border-t border-purple-500/15">
+          <h3 class="text-xs font-bold text-emerald-300">الفيديوهات المكتملة</h3>
+          <div id="completedEpisodesList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
 
         <div id="detailFooterBar" class="pt-2 flex items-center justify-center">
           <button id="detailManageBtn" type="button"
@@ -929,8 +937,8 @@
       return list.find(ep => !isVideoCompleted(ep.videoId)) || null;
     }
 
-    // إرجاع كل الفيديوهات غير المكتملة التي بدأت مشاهدتها (بغض النظر عن كونها الأحدث)
-    function getAllStartedUncompletedEpisodesForShow(show) {
+    // إرجاع الفيديوهات غير المكتملة التي بدأت مشاهدتها من القناة/القائمة
+    function getStartedUncompletedEpisodesForShow(show) {
       const list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !isVideoHidden(ep.videoId));
 
@@ -940,7 +948,7 @@
       });
     }
 
-    // الرئيسية: أولاً أي فيديو بدأت مشاهدته من أي قناة/لستة (بعشوائية تتجدد عند كل فتح)، ثم فيديو غير مشاهد من كل مصدر (بعشوائية تتجدد عند كل فتح)
+    // الرئيسية: فيديو غير مكتمل واحد لكل قناة/قائمة؛ لا يظهر فيديو مكتمل لنفس القناة/القائمة ما دام لها فيديو غير مكتمل
     function renderHomeFeed() {
       const grid = document.getElementById("homeFeedGrid");
       const empty = document.getElementById("emptyHomeFeedState");
@@ -950,35 +958,44 @@
       ensureSessionHomeOrders();
 
       const showsById = new Map(shows.map(s => [s.id, s]));
-      const inProgressRaw = [];
+      const representedShowIds = new Set();
       const seenVideoIds = new Set();
 
+      const inProgressRaw = [];
       for (const id of sessionInProgressOrder) {
+        if (representedShowIds.has(id)) continue;
         const show = showsById.get(id);
         if (!show) continue;
-        const startedEps = getAllStartedUncompletedEpisodesForShow(show);
-        for (const ep of startedEps) {
-          if (!ep || seenVideoIds.has(ep.videoId)) continue;
-          seenVideoIds.add(ep.videoId);
-          inProgressRaw.push({ show, episode: ep, isStarted: true });
+
+        const startedEps = getStartedUncompletedEpisodesForShow(show).filter(ep => !seenVideoIds.has(ep.videoId));
+        if (startedEps.length > 0) {
+          const picked = startedEps[Math.floor(Math.random() * startedEps.length)];
+          representedShowIds.add(id);
+          seenVideoIds.add(picked.videoId);
+          inProgressRaw.push({ show, episode: picked, isStarted: true });
         }
       }
 
       const inProgressEntries = shuffleArray(inProgressRaw);
 
-      const unstartedEntries = [];
+      const unstartedRaw = [];
       for (const id of sessionUnstartedOrder) {
+        if (representedShowIds.has(id)) continue;
         const show = showsById.get(id);
         if (!show) continue;
-        const ep = getNextUncompletedEpisodeForShow(show);
-        if (!ep || seenVideoIds.has(ep.videoId)) continue;
-        const pct = getVideoPercent(ep.videoId);
-        if (pct === 0 && !isVideoCompleted(ep.videoId)) {
-          seenVideoIds.add(ep.videoId);
-          unstartedEntries.push({ show, episode: ep, isStarted: false });
+
+        const nextEp = getNextUncompletedEpisodeForShow(show);
+        if (!nextEp || seenVideoIds.has(nextEp.videoId)) continue;
+
+        const pct = getVideoPercent(nextEp.videoId);
+        if (pct === 0 && !isVideoCompleted(nextEp.videoId)) {
+          representedShowIds.add(id);
+          seenVideoIds.add(nextEp.videoId);
+          unstartedRaw.push({ show, episode: nextEp, isStarted: false });
         }
       }
 
+      const unstartedEntries = shuffleArray(unstartedRaw);
       const entries = [...inProgressEntries, ...unstartedEntries];
 
       if (countEl) {
@@ -1561,7 +1578,6 @@
       }).join("");
     }
 
-    // حذف الفيديو فعلياً من القناة أو القائمة المخصصة وبياناتها
     window.removeVideoFromShow = async function(showId, videoId) {
       if (!currentUser || !showId || !videoId) return;
       const show = shows.find(s => s.id === showId);
@@ -1571,7 +1587,7 @@
       show.updatedAt = Date.now();
       clearSmallLivePointer();
 
-      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      const card = document.querySelector(`#tab-show-detail [data-video-id="${videoId}"]`);
       if (card) card.remove();
 
       const homeCard = document.querySelector(`#homeFeedGrid [data-home-video-id="${videoId}"]`);
@@ -1588,6 +1604,69 @@
       await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show).catch(() => {});
     };
 
+    function buildEpisodeCardHtml(show, ep, isCustom) {
+      const pct = getVideoPercent(ep.videoId);
+      const isDone = isVideoCompleted(ep.videoId);
+      const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
+      const thumbSrc = getBestThumbnailUrl(null, ep.videoId) || ep.thumbnail || "";
+      const epShowObj = ep.customProgramName ? { ...show, name: ep.customProgramName } : show;
+      const encShow = encodeCardPayload(epShowObj);
+      const encEp = encodeCardPayload(ep);
+      const durationBadge = ep.durationLabel
+        ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${escapeAttr(ep.durationLabel)}</span>`
+        : "";
+
+      const removeCompletedBtn = isDone
+        ? `<button type="button" onclick="removeVideoFromShow('${escapeAttr(show.id)}', '${escapeAttr(ep.videoId)}')"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition">
+            إزالة من ${isCustom ? "القائمة" : "القناة"}
+          </button>`
+        : "";
+
+      const hideBtn = !isCustom
+        ? `<button type="button" title="إخفاء الفيديو"
+            onclick="event.stopPropagation(); hideVideoFromList('${escapeAttr(ep.videoId)}')"
+            class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
+            ✕
+          </button>`
+        : "";
+
+      const showProgressOverlay = !isCustom || pct > 0 || isDone;
+
+      return `
+        <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+          <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
+            <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
+            ${hideBtn}
+            ${durationBadge}
+            ${showProgressOverlay ? `
+              <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                isDone
+                  ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
+                  : "bg-bgMain/90 text-purpleLight border-purple-400/30"
+              }">
+                ${statusLabel}
+              </div>
+              <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
+                <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
+              </div>
+            ` : ""}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+            ${ep.customProgramName ? `<span class="text-[10px] font-semibold text-purpleLight">${escapeAttr(ep.customProgramName)}</span>` : ""}
+            <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
+              onclick="playFromPayload('${encShow}', '${encEp}')">
+              ${escapeAttr(ep.title)}
+            </h4>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
+              ${removeCompletedBtn}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
     window.openShowDetail = function(showId) {
       const show = shows.find(s => s.id === showId);
       if (!show) return;
@@ -1597,9 +1676,11 @@
       const typeLabel = isCustom ? "قائمة مخصصة" : `قناة/لستة (${orderText})`;
 
       const eps = getOrderedEpisodesForShow(show);
+      const uncompletedEps = eps.filter(ep => !isVideoCompleted(ep.videoId));
+      const completedEps = eps.filter(ep => isVideoCompleted(ep.videoId));
 
       document.getElementById("detailShowTitle").textContent = show.name;
-      document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${eps.length} فيديو`;
+      document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${uncompletedEps.length} غير مكتمل • ${completedEps.length} مكتمل`;
 
       const manageBtn = document.getElementById("detailManageBtn");
       manageBtn.onclick = () => {
@@ -1608,101 +1689,20 @@
       };
 
       const list = document.getElementById("episodesList");
-      if (eps.length === 0) {
-        list.innerHTML = `<div class="col-span-full panel rounded-2xl p-8 text-center text-xs text-purpleLight/70">لا توجد فيديوهات متاحة حالياً ضمن إعدادات هذه القائمة.</div>`;
+      if (uncompletedEps.length === 0) {
+        list.innerHTML = `<div class="col-span-full panel rounded-2xl p-6 text-center text-xs text-purpleLight/70">لا توجد فيديوهات غير مكتملة حالياً ضمن إعدادات هذه القائمة.</div>`;
       } else {
-        list.innerHTML = eps.map(ep => {
-          const pct = getVideoPercent(ep.videoId);
-          const isDone = isVideoCompleted(ep.videoId);
-          const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
-          const thumbSrc = getBestThumbnailUrl(null, ep.videoId) || ep.thumbnail || "";
-          const epShowObj = ep.customProgramName ? { ...show, name: ep.customProgramName } : show;
-          const encShow = encodeCardPayload(epShowObj);
-          const encEp = encodeCardPayload(ep);
-          const durationBadge = ep.durationLabel
-            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${escapeAttr(ep.durationLabel)}</span>`
-            : "";
+        list.innerHTML = uncompletedEps.map(ep => buildEpisodeCardHtml(show, ep, isCustom)).join("");
+      }
 
-          const removeCompletedBtn = isDone
-            ? `<button type="button" onclick="removeVideoFromShow('${escapeAttr(show.id)}', '${escapeAttr(ep.videoId)}')"
-                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition">
-                إزالة من ${isCustom ? "القائمة" : "القناة"}
-              </button>`
-            : "";
-
-          if (isCustom) {
-            return `
-              <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
-                <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
-                  <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
-                  ${durationBadge}
-                  ${pct > 0 || isDone ? `
-                    <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                      isDone
-                        ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
-                        : "bg-bgMain/90 text-purpleLight border-purple-400/30"
-                    }">
-                      ${statusLabel}
-                    </div>
-                    <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                      <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
-                    </div>
-                  ` : ""}
-                </div>
-                <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                  ${ep.customProgramName ? `<span class="text-[10px] font-semibold text-purpleLight">${escapeAttr(ep.customProgramName)}</span>` : ""}
-                  <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
-                    onclick="playFromPayload('${encShow}', '${encEp}')">
-                    ${escapeAttr(ep.title)}
-                  </h4>
-                  <div class="flex items-center justify-between gap-2 pt-1">
-                    <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                    ${removeCompletedBtn}
-                  </div>
-                </div>
-              </div>
-            `;
-          }
-
-          return `
-            <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
-              <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
-                <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
-
-                <button type="button" title="إخفاء الفيديو"
-                  onclick="event.stopPropagation(); hideVideoFromList('${escapeAttr(ep.videoId)}')"
-                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
-                  ✕
-                </button>
-
-                ${durationBadge}
-
-                <div data-role="progress-badge" class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-                  isDone
-                    ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
-                    : "bg-bgMain/90 text-purpleLight border-purple-400/30"
-                }">
-                  ${statusLabel}
-                </div>
-
-                <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
-                  <div data-role="progress-bar" class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
-                </div>
-              </div>
-
-              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
-                <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
-                  onclick="playFromPayload('${encShow}', '${encEp}')">
-                  ${escapeAttr(ep.title)}
-                </h4>
-                <div class="flex items-center justify-between gap-2 pt-1">
-                  <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                  ${removeCompletedBtn}
-                </div>
-              </div>
-            </div>
-          `;
-        }).join("");
+      const completedSection = document.getElementById("completedEpisodesSection");
+      const completedList = document.getElementById("completedEpisodesList");
+      if (completedEps.length > 0) {
+        completedSection.classList.remove("hidden");
+        completedList.innerHTML = completedEps.map(ep => buildEpisodeCardHtml(show, ep, isCustom)).join("");
+      } else {
+        completedSection.classList.add("hidden");
+        completedList.innerHTML = "";
       }
 
       switchTab("show-detail");
@@ -1718,7 +1718,7 @@
       };
       progressMap[videoId] = updated;
 
-      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      const card = document.querySelector(`#tab-show-detail [data-video-id="${videoId}"]`);
       if (card) card.remove();
 
       const homeCard = document.querySelector(`#homeFeedGrid [data-home-video-id="${videoId}"]`);
