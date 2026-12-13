@@ -117,7 +117,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-white">الرئيسية</h2>
-            <p class="text-xs text-purpleLight/70">أولاً الفيديوهات قيد المشاهدة ثم غير المشاهدة؛ تتبدل أماكنها عشوائياً عند كل فتح</p>
+            <p class="text-xs text-purpleLight/70">أولاً أي فيديو بدأتِ مشاهدته (ولو لم يكن الأحدث)، ثم فيديو غير مشاهد من كل مصدر؛ بعشوائية تتجدد عند كل فتح</p>
           </div>
           <span id="homeFeedCount" class="text-xs text-purpleLight/60"></span>
         </div>
@@ -485,7 +485,6 @@
       </div>
       <div class="px-4 py-2.5 bg-bgMain flex items-center justify-between text-xs text-purpleLight/80">
         <span id="playerProgressText">يتم حفظ الوقت محلياً ومزامنته كل 5 دقائق...</span>
-        <button type="button" id="markCompletedBtn" class="text-purpleLight hover:underline">تحديد كمكتمل ✓</button>
       </div>
     </div>
   </div>
@@ -930,6 +929,18 @@
       return list.find(ep => !isVideoCompleted(ep.videoId)) || null;
     }
 
+    // إرجاع كل الفيديوهات غير المكتملة التي بدأت مشاهدتها (بغض النظر عن كونها الأحدث)
+    function getAllStartedUncompletedEpisodesForShow(show) {
+      const list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
+        .filter(ep => !isVideoHidden(ep.videoId));
+
+      return list.filter(ep => {
+        const pct = getVideoPercent(ep.videoId);
+        return pct > 0 && !isVideoCompleted(ep.videoId);
+      });
+    }
+
+    // الرئيسية: أولاً أي فيديو بدأت مشاهدته من أي قناة/لستة (بعشوائية تتجدد عند كل فتح)، ثم فيديو غير مشاهد من كل مصدر (بعشوائية تتجدد عند كل فتح)
     function renderHomeFeed() {
       const grid = document.getElementById("homeFeedGrid");
       const empty = document.getElementById("emptyHomeFeedState");
@@ -939,28 +950,30 @@
       ensureSessionHomeOrders();
 
       const showsById = new Map(shows.map(s => [s.id, s]));
-      const inProgressEntries = [];
-      const unstartedEntries = [];
+      const inProgressRaw = [];
       const seenVideoIds = new Set();
 
       for (const id of sessionInProgressOrder) {
         const show = showsById.get(id);
         if (!show) continue;
-        const ep = getNextUncompletedEpisodeForShow(show);
-        if (!ep || seenVideoIds.has(ep.videoId)) continue;
-        const pct = getVideoPercent(ep.videoId);
-        if (pct > 0 && !isVideoCompleted(ep.videoId)) {
+        const startedEps = getAllStartedUncompletedEpisodesForShow(show);
+        for (const ep of startedEps) {
+          if (!ep || seenVideoIds.has(ep.videoId)) continue;
           seenVideoIds.add(ep.videoId);
-          inProgressEntries.push({ show, episode: ep, isStarted: true });
+          inProgressRaw.push({ show, episode: ep, isStarted: true });
         }
       }
 
+      const inProgressEntries = shuffleArray(inProgressRaw);
+
+      const unstartedEntries = [];
       for (const id of sessionUnstartedOrder) {
         const show = showsById.get(id);
         if (!show) continue;
         const ep = getNextUncompletedEpisodeForShow(show);
         if (!ep || seenVideoIds.has(ep.videoId)) continue;
-        if (!isVideoCompleted(ep.videoId)) {
+        const pct = getVideoPercent(ep.videoId);
+        if (pct === 0 && !isVideoCompleted(ep.videoId)) {
           seenVideoIds.add(ep.videoId);
           unstartedEntries.push({ show, episode: ep, isStarted: false });
         }
@@ -1548,46 +1561,32 @@
       }).join("");
     }
 
-    function updateEpisodeCardInDom(videoId) {
+    // حذف الفيديو فعلياً من القناة أو القائمة المخصصة وبياناتها
+    window.removeVideoFromShow = async function(showId, videoId) {
+      if (!currentUser || !showId || !videoId) return;
+      const show = shows.find(s => s.id === showId);
+      if (!show) return;
+
+      show.episodes = (show.episodes || []).filter(ep => ep.videoId !== videoId);
+      show.updatedAt = Date.now();
+      clearSmallLivePointer();
+
       const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
-      if (!card) return false;
+      if (card) card.remove();
 
-      const pct = getVideoPercent(videoId);
-      const isDone = isVideoCompleted(videoId);
-      const badgeEl = card.querySelector("[data-role='progress-badge']");
-      const barEl = card.querySelector("[data-role='progress-bar']");
-      const actionBtn = card.querySelector("[data-role='complete-btn']");
+      const homeCard = document.querySelector(`#homeFeedGrid [data-home-video-id="${videoId}"]`);
+      if (homeCard) homeCard.remove();
 
-      if (badgeEl) {
-        badgeEl.textContent = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
-        badgeEl.className = `absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
-          isDone
-            ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
-            : "bg-bgMain/90 text-purpleLight border-purple-400/30"
-        }`;
-      }
-      if (barEl) {
-        barEl.className = `h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}`;
-        barEl.style.width = `${isDone ? 100 : pct}%`;
-      }
-      if (actionBtn) {
-        actionBtn.textContent = isDone ? "مكتمل ✓" : "تحديد كمكتمل";
-        actionBtn.className = `px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
-          isDone
-            ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-            : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
-        }`;
-        actionBtn.setAttribute("onclick", `toggleVideoCompleted('${escapeAttr(videoId)}', ${!isDone})`);
+      renderHomeFeed();
+      renderShowsGrid();
+      renderManageList();
+
+      if (selectedShowId === showId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(showId);
       }
 
-      if (isDone) {
-        const list = document.getElementById("episodesList");
-        if (list && card.parentElement === list) {
-          list.appendChild(card);
-        }
-      }
-      return true;
-    }
+      await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show).catch(() => {});
+    };
 
     window.openShowDetail = function(showId) {
       const show = shows.find(s => s.id === showId);
@@ -1624,20 +1623,42 @@
             ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${escapeAttr(ep.durationLabel)}</span>`
             : "";
 
+          const removeCompletedBtn = isDone
+            ? `<button type="button" onclick="removeVideoFromShow('${escapeAttr(show.id)}', '${escapeAttr(ep.videoId)}')"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/25 transition">
+                إزالة من ${isCustom ? "القائمة" : "القناة"}
+              </button>`
+            : "";
+
           if (isCustom) {
             return `
               <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
                 <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
                   <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
                   ${durationBadge}
+                  ${pct > 0 || isDone ? `
+                    <div class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                      isDone
+                        ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
+                        : "bg-bgMain/90 text-purpleLight border-purple-400/30"
+                    }">
+                      ${statusLabel}
+                    </div>
+                    <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
+                      <div class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
+                    </div>
+                  ` : ""}
                 </div>
-                <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
+                <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
                   ${ep.customProgramName ? `<span class="text-[10px] font-semibold text-purpleLight">${escapeAttr(ep.customProgramName)}</span>` : ""}
                   <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
                     onclick="playFromPayload('${encShow}', '${encEp}')">
                     ${escapeAttr(ep.title)}
                   </h4>
-                  <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
+                    ${removeCompletedBtn}
+                  </div>
                 </div>
               </div>
             `;
@@ -1676,14 +1697,7 @@
                 </h4>
                 <div class="flex items-center justify-between gap-2 pt-1">
                   <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
-                  <button data-role="complete-btn" type="button" onclick="toggleVideoCompleted('${escapeAttr(ep.videoId)}', ${!isDone})"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
-                      isDone
-                        ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
-                        : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
-                    }">
-                    ${isDone ? "مكتمل ✓" : "تحديد كمكتمل"}
-                  </button>
+                  ${removeCompletedBtn}
                 </div>
               </div>
             </div>
@@ -1692,24 +1706,6 @@
       }
 
       switchTab("show-detail");
-    };
-
-    window.toggleVideoCompleted = async function(videoId, markDone) {
-      if (!currentUser) return;
-      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false, hiddenFromList: false };
-      const updated = {
-        ...prev,
-        percent: markDone ? 100 : (prev.percent >= 90 ? 0 : (prev.percent || 0)),
-        completed: markDone,
-        hiddenFromList: markDone ? prev.hiddenFromList : false,
-        updatedAt: Date.now()
-      };
-      progressMap[videoId] = updated;
-      if (markDone) clearSmallLivePointer();
-      updateEpisodeCardInDom(videoId);
-      renderHomeFeed();
-      renderShowsGrid();
-      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated).catch(() => {});
     };
 
     window.hideVideoFromList = async function(videoId) {
@@ -1724,6 +1720,9 @@
 
       const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
       if (card) card.remove();
+
+      const homeCard = document.querySelector(`#homeFeedGrid [data-home-video-id="${videoId}"]`);
+      if (homeCard) homeCard.remove();
 
       renderHomeFeed();
       renderShowsGrid();
@@ -1983,7 +1982,7 @@
       );
 
       document.getElementById("playerProgressText").textContent = completed
-        ? "مكتمل ١٠٠٪"
+        ? "مكتمل ١٠٠٪ • يمكنك إزالته من القناة/القائمة"
         : `عند ${formatSeconds(current)} (${percent}٪) • مزامنة كل 5 د`;
     }
 
@@ -2011,10 +2010,6 @@
         await addDoc(collection(db, `users/${currentUser.uid}/watchLogs`), logEntry).catch(() => {});
       }
     }
-
-    document.getElementById("markCompletedBtn").addEventListener("click", async () => {
-      await flushToFirestore(true).catch(() => {});
-    });
 
     window.closePlayerModal = async function() {
       stopTrackingTimers();
