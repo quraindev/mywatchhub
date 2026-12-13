@@ -112,7 +112,7 @@
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
 
-      <!-- 0. تبويب الرئيسية (4 فيديوات بالصف: أولاً ما بدأتِ مشاهدته، ثم ما لم تشاهديه، بترتيب عشوائي عند كل فتح) -->
+      <!-- 0. تبويب الرئيسية -->
       <section id="tab-home" class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -155,7 +155,7 @@
           </div>
         </div>
 
-        <!-- صندوق البحث السريع في نهاية صفحة القائمات (3 نتائج + طلب زيادة عند الحاجة) -->
+        <!-- صندوق البحث السريع في نهاية صفحة القائمات -->
         <div class="panel rounded-2xl p-5 space-y-4">
           <form id="quickSearchForm" class="flex items-center gap-2.5">
             <input id="quickSearchInput" type="text" required placeholder="ابحثي في يوتيوب عن فيديو..."
@@ -199,7 +199,7 @@
         </div>
       </section>
 
-      <!-- 3. تبويب الإحصائيات (Dashboard) -->
+      <!-- 3. تبويب الإحصائيات -->
       <section id="tab-stats" class="hidden space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -248,7 +248,7 @@
         </div>
       </section>
 
-      <!-- 4. تبويب الإدارة (Manage) -->
+      <!-- 4. تبويب الإدارة -->
       <section id="tab-manage" class="hidden space-y-6">
         <div class="panel rounded-2xl p-5">
           <h2 class="text-base font-bold text-white mb-1">إضافة برنامج / قناة / قائمة تشغيل من يوتيوب</h2>
@@ -378,7 +378,7 @@
     <div class="panel w-full max-w-lg rounded-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-purple-500/15 pb-3">
         <h3 class="text-base font-bold text-white">تعديل الإعدادات</h3>
-        <button onclick="closeEditShowModal()" class="text-purpleLight/70 hover:text-white px-2 py-1">✕</button>
+        <button type="button" onclick="closeEditShowModal()" class="text-purpleLight/70 hover:text-white px-2 py-1">✕</button>
       </div>
 
       <form id="editShowForm" class="space-y-3.5">
@@ -515,7 +515,6 @@
     let isPlayerOpen = false;
     let hasCheckedDailySync = false;
 
-    // ترتيب عشوائي ثابت للجلسة الحالية يتجدد عند كل فتح للتطبيق
     let sessionInProgressOrder = [];
     let sessionUnstartedOrder = [];
 
@@ -532,6 +531,35 @@
 
     const loginView = document.getElementById("loginView");
     const appShell = document.getElementById("appShell");
+
+    function escapeAttr(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function encodeCardPayload(obj) {
+      return encodeURIComponent(JSON.stringify(obj || {}));
+    }
+
+    function decodeCardPayload(encoded) {
+      try {
+        return JSON.parse(decodeURIComponent(encoded || ""));
+      } catch {
+        return null;
+      }
+    }
+
+    window.playFromPayload = function(encodedShow, encodedEp) {
+      const show = decodeCardPayload(encodedShow);
+      const ep = decodeCardPayload(encodedEp);
+      if (show && ep && ep.videoId) {
+        window.openPlayerModal(show, ep);
+      }
+    };
 
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -559,7 +587,10 @@
       const step = Number(imgEl.dataset.fbStep || "0");
       if (step === 0) {
         imgEl.dataset.fbStep = "1";
-        imgEl.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`; } else if (step === 1) { imgEl.dataset.fbStep = "2"; imgEl.src = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+        imgEl.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+      } else if (step === 1) {
+        imgEl.dataset.fbStep = "2";
+        imgEl.src = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
       } else {
         imgEl.onerror = null;
       }
@@ -570,8 +601,191 @@
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, "0");
       const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`; }  function updateDailySyncBadge() { const el = document.getElementById("dailySyncStatus"); if (!el) return; const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY); if (lastDay === getTodayKey()) { el.textContent = "تم التحديث اليوم"; } else { el.textContent = "فحص يومي بالخلفية"; } }  function recoverCrashPointerIfAny() { try { const raw = localStorage.getItem(LIVE_POINTER_KEY); if (!raw) return; const ptr = JSON.parse(raw); if (!ptr?.vId \vert{}\vert{} typeof ptr.sec !== "number" \vert{}\vert{} ptr.sec <= 0) return;  const prev = progressMap[ptr.vId] \vert{}\vert{} {}; if (prev.completed) return;  const prevSec = Number(prev.seconds \vert{}\vert{} 0); if (ptr.sec > prevSec) { const dur = Number(ptr.dur \vert{}\vert{} prev.duration \vert{}\vert{} 1); const pct = ptr.done ? 100 : Math.min(100, Math.round((ptr.sec / dur) * 100)); const completed = Boolean(ptr.done \vert{}\vert{} pct >= 90); progressMap[ptr.vId] = { ...prev, seconds: ptr.sec, duration: dur, percent: completed ? 100 : pct, completed, updatedAt: Date.now() }; if (currentUser) { setDoc(doc(db, `users/${currentUser.uid}/progress/${ptr.vId}`), progressMap[ptr.vId]); } } } catch {} }  function writeSmallLivePointer(videoId, seconds, duration, completed, category) { try { if (completed) { localStorage.removeItem(LIVE_POINTER_KEY); return; } const payload = { vId: videoId, sec: Math.floor(seconds \vert{}\vert{} 0), dur: Math.floor(duration \vert{}\vert{} 0), done: false, cat: category \vert{}\vert{} "", ts: Date.now() }; localStorage.setItem(LIVE_POINTER_KEY, JSON.stringify(payload)); } catch {} }  function clearSmallLivePointer() { try { localStorage.removeItem(LIVE_POINTER_KEY); } catch {} }  function loadYouTubeIframeApiOnce() { if (window.YT && window.YT.Player) { return Promise.resolve(); } if (ytApiReadyPromise) return ytApiReadyPromise;  ytApiReadyPromise = new Promise((resolve) => { const prevCallback = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (typeof prevCallback === "function") prevCallback(); resolve(); }; if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) { const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag); } });  return ytApiReadyPromise; }  onAuthStateChanged(auth, (user) => { if (user) { currentUser = user; loginView.classList.add("hidden"); appShell.classList.remove("hidden"); updateDailySyncBadge();  loadAllUserData({ reshuffleHome: true }).then(() => { recoverCrashPointerIfAny(); if (!hasCheckedDailySync) { hasCheckedDailySync = true; const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY); if (lastDay !== getTodayKey()) { syncYoutubeShows({ showAlertOnError: false, markToday: true }); } } }); } else { currentUser = null; hasCheckedDailySync = false; sessionInProgressOrder = []; sessionUnstartedOrder = []; loginView.classList.remove("hidden"); appShell.classList.add("hidden"); } });  document.getElementById("loginForm").addEventListener("submit", async (e) => { e.preventDefault(); const email = document.getElementById("loginEmail").value.trim(); const pass = document.getElementById("loginPassword").value; const errEl = document.getElementById("loginError"); const btn = document.getElementById("loginBtn"); errEl.classList.add("hidden"); btn.disabled = true; btn.textContent = "جاري الدخول..."; try { await signInWithEmailAndPassword(auth, email, pass); } catch (err) { errEl.textContent = "تأكدي من البريد الإلكتروني وكلمة المرور وإعدادات Firebase."; errEl.classList.remove("hidden"); } finally { btn.disabled = false; btn.textContent = "دخول"; } });  document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth));  function ensureSessionHomeOrders() { const currentIds = shows.map(s => s.id); const idSet = new Set(currentIds);  if (sessionInProgressOrder.length === 0) { sessionInProgressOrder = shuffleArray(currentIds); } else { sessionInProgressOrder = sessionInProgressOrder.filter(id => idSet.has(id)); const missing = currentIds.filter(id => !sessionInProgressOrder.includes(id)); if (missing.length) sessionInProgressOrder.push(...shuffleArray(missing)); }  if (sessionUnstartedOrder.length === 0) { sessionUnstartedOrder = shuffleArray(currentIds); } else { sessionUnstartedOrder = sessionUnstartedOrder.filter(id => idSet.has(id)); const missing = currentIds.filter(id => !sessionUnstartedOrder.includes(id)); if (missing.length) sessionUnstartedOrder.push(...shuffleArray(missing)); } }  function refreshAllViews() { ensureSessionHomeOrders(); renderHomeFeed(); renderCategoryFilters(); renderShowsGrid(); renderManageList(); if (!document.getElementById("tab-stats").classList.contains("hidden")) { renderStats(); } if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) { openShowDetail(selectedShowId); } }  async function loadAllUserData({ reshuffleHome = false } = {}) { const uid = currentUser.uid; const [showsSnap, progSnap, logsSnap] = await Promise.all([ getDocs(collection(db, `users/${uid}/shows`)),
-        getDocs(collection(db, `users/${uid}/progress`)), getDocs(collection(db, `users/${uid}/watchLogs`))
+      return `${y}-${m}-${day}`;
+    }
+
+    function updateDailySyncBadge() {
+      const el = document.getElementById("dailySyncStatus");
+      if (!el) return;
+      const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
+      if (lastDay === getTodayKey()) {
+        el.textContent = "تم التحديث اليوم";
+      } else {
+        el.textContent = "فحص يومي بالخلفية";
+      }
+    }
+
+    function recoverCrashPointerIfAny() {
+      try {
+        const raw = localStorage.getItem(LIVE_POINTER_KEY);
+        if (!raw) return;
+        const ptr = JSON.parse(raw);
+        if (!ptr?.vId || typeof ptr.sec !== "number" || ptr.sec <= 0) return;
+
+        const prev = progressMap[ptr.vId] || {};
+        if (prev.completed) return;
+
+        const prevSec = Number(prev.seconds || 0);
+        if (ptr.sec > prevSec) {
+          const dur = Number(ptr.dur || prev.duration || 1);
+          const pct = ptr.done ? 100 : Math.min(100, Math.round((ptr.sec / dur) * 100));
+          const completed = Boolean(ptr.done || pct >= 90);
+          progressMap[ptr.vId] = {
+            ...prev,
+            seconds: ptr.sec,
+            duration: dur,
+            percent: completed ? 100 : pct,
+            completed,
+            updatedAt: Date.now()
+          };
+          if (currentUser) {
+            setDoc(doc(db, `users/${currentUser.uid}/progress/${ptr.vId}`), progressMap[ptr.vId]).catch(() => {});
+          }
+        }
+      } catch {}
+    }
+
+    function writeSmallLivePointer(videoId, seconds, duration, completed, category) {
+      try {
+        if (completed) {
+          localStorage.removeItem(LIVE_POINTER_KEY);
+          return;
+        }
+        const payload = {
+          vId: videoId,
+          sec: Math.floor(seconds || 0),
+          dur: Math.floor(duration || 0),
+          done: false,
+          cat: category || "",
+          ts: Date.now()
+        };
+        localStorage.setItem(LIVE_POINTER_KEY, JSON.stringify(payload));
+      } catch {}
+    }
+
+    function clearSmallLivePointer() {
+      try {
+        localStorage.removeItem(LIVE_POINTER_KEY);
+      } catch {}
+    }
+
+    function loadYouTubeIframeApiOnce() {
+      if (window.YT && window.YT.Player) {
+        return Promise.resolve();
+      }
+      if (ytApiReadyPromise) return ytApiReadyPromise;
+
+      ytApiReadyPromise = new Promise((resolve) => {
+        const prevCallback = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevCallback === "function") prevCallback();
+          resolve();
+        };
+        if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+          const tag = document.createElement("script");
+          tag.src = "https://www.youtube.com/iframe_api";
+          document.head.appendChild(tag);
+        }
+      });
+
+      return ytApiReadyPromise;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        loginView.classList.add("hidden");
+        appShell.classList.remove("hidden");
+        updateDailySyncBadge();
+
+        loadAllUserData({ reshuffleHome: true })
+          .then(() => {
+            recoverCrashPointerIfAny();
+            if (!hasCheckedDailySync) {
+              hasCheckedDailySync = true;
+              const lastDay = localStorage.getItem(LAST_SYNC_DAY_KEY);
+              if (lastDay !== getTodayKey()) {
+                syncYoutubeShows({ showAlertOnError: false, markToday: true }).catch(() => {});
+              }
+            }
+          })
+          .catch((err) => {
+            console.error("Load error:", err);
+          });
+      } else {
+        currentUser = null;
+        hasCheckedDailySync = false;
+        sessionInProgressOrder = [];
+        sessionUnstartedOrder = [];
+        loginView.classList.remove("hidden");
+        appShell.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPassword").value;
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("loginBtn");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+      btn.textContent = "جاري الدخول...";
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        errEl.textContent = "تأكدي من البريد الإلكتروني وكلمة المرور وإعدادات Firebase.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "دخول";
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => signOut(auth).catch(() => {}));
+
+    function ensureSessionHomeOrders() {
+      const currentIds = shows.map(s => s.id);
+      const idSet = new Set(currentIds);
+
+      if (sessionInProgressOrder.length === 0) {
+        sessionInProgressOrder = shuffleArray(currentIds);
+      } else {
+        sessionInProgressOrder = sessionInProgressOrder.filter(id => idSet.has(id));
+        const missing = currentIds.filter(id => !sessionInProgressOrder.includes(id));
+        if (missing.length) sessionInProgressOrder.push(...shuffleArray(missing));
+      }
+
+      if (sessionUnstartedOrder.length === 0) {
+        sessionUnstartedOrder = shuffleArray(currentIds);
+      } else {
+        sessionUnstartedOrder = sessionUnstartedOrder.filter(id => idSet.has(id));
+        const missing = currentIds.filter(id => !sessionUnstartedOrder.includes(id));
+        if (missing.length) sessionUnstartedOrder.push(...shuffleArray(missing));
+      }
+    }
+
+    function refreshAllViews() {
+      ensureSessionHomeOrders();
+      renderHomeFeed();
+      renderCategoryFilters();
+      renderShowsGrid();
+      renderManageList();
+      if (!document.getElementById("tab-stats").classList.contains("hidden")) {
+        renderStats();
+      }
+      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(selectedShowId);
+      }
+    }
+
+    async function loadAllUserData({ reshuffleHome = false } = {}) {
+      if (!currentUser) return;
+      const uid = currentUser.uid;
+      const [showsSnap, progSnap, logsSnap] = await Promise.all([
+        getDocs(collection(db, `users/${uid}/shows`)),
+        getDocs(collection(db, `users/${uid}/progress`)),
+        getDocs(collection(db, `users/${uid}/watchLogs`))
       ]);
 
       shows = showsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -590,7 +804,9 @@
 
     window.switchTab = function(tabName) {
       ["home", "lists", "show-detail", "stats", "manage"].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.add("hidden"); }); document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+        document.getElementById(`tab-${t}`).classList.add("hidden");
+      });
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
 
       document.querySelectorAll(".nav-btn").forEach(btn => {
         const isTarget =
@@ -625,11 +841,14 @@
       const m = parseInt(match[2] || "0", 10);
       const s = parseInt(match[3] || "0", 10);
       if (h > 0) {
-        return `${h}:${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`; } return `${m}:${s < 10 ? "0" : ""}${s}`;
+        return `${h}:${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
+      }
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
     }
 
     async function enrichEpisodesWithDurations(episodes) {
       const apiKey = APP_CONFIG.youtubeApiKey;
+      if (!apiKey) return episodes;
       const missingIds = episodes.filter(e => e.videoId && !e.durationLabel).map(e => e.videoId);
       if (missingIds.length === 0) return episodes;
 
@@ -700,7 +919,6 @@
       return [...uncompleted, ...completed];
     }
 
-    // أول فيديو غير مكتمل للقناة/القائمة
     function getNextUncompletedEpisodeForShow(show) {
       let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
         .filter(ep => !isVideoHidden(ep.videoId));
@@ -712,7 +930,6 @@
       return list.find(ep => !isVideoCompleted(ep.videoId)) || null;
     }
 
-    // بناء قائمة «الرئيسية»: أولاً الفيديوهات قيد المشاهدة (بعشوائية الجلسة)، ثم غير المشاهدة (بعشوائية الجلسة)
     function renderHomeFeed() {
       const grid = document.getElementById("homeFeedGrid");
       const empty = document.getElementById("emptyHomeFeedState");
@@ -766,20 +983,23 @@
         const pct = getVideoPercent(episode.videoId);
         const displayName = episode.customProgramName || show.name;
         const thumbSrc = getBestThumbnailUrl(null, episode.videoId) || episode.thumbnail || "";
+        const encShow = encodeCardPayload({ ...show, name: displayName });
+        const encEp = encodeCardPayload(episode);
         const durationBadge = episode.durationLabel
-          ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${episode.durationLabel}</span>`
+          ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${escapeAttr(episode.durationLabel)}</span>`
           : "";
 
         return `
-          <div data-home-video-id="${episode.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
-            <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify({ ...show, name: displayName }).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
-              <img src="${thumbSrc}" onerror="handleThumbError(this, '${episode.videoId}')" loading="lazy" class="w-full h-full object-cover" />
+          <div data-home-video-id="${escapeAttr(episode.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+            <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
+              <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(episode.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
               <button type="button" title="إخفاء الفيديو والانتقال للتالي"
-                onclick="event.stopPropagation(); hideVideoFromList('${episode.videoId}')"
+                onclick="event.stopPropagation(); hideVideoFromList('${escapeAttr(episode.videoId)}')"
                 class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
                 ✕
               </button>
-              ${durationBadge}${isStarted ? `
+              ${durationBadge}
+              ${isStarted ? `
                 <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-bgMain/90 text-purpleLight border border-purple-400/30">
                   مكتمل ${pct}٪
                 </span>
@@ -790,12 +1010,12 @@
             </div>
             <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
               <div class="flex items-center justify-between gap-2 text-[11px] text-purpleLight/70">
-                <span class="font-semibold text-purpleLight truncate cursor-pointer" onclick="openShowDetail('${show.id}')">${displayName}</span>
-                <span class="shrink-0">${show.category}</span>
+                <span class="font-semibold text-purpleLight truncate cursor-pointer" onclick="openShowDetail('${escapeAttr(show.id)}')">${escapeAttr(displayName)}</span>
+                <span class="shrink-0">${escapeAttr(show.category)}</span>
               </div>
               <h3 class="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-relaxed cursor-pointer"
-                onclick='openPlayerModal(${JSON.stringify({ ...show, name: displayName }).replace(/'/g, "&#39;")}, ${JSON.stringify(episode).replace(/'/g, "&#39;")})'>
-                ${episode.title}
+                onclick="playFromPayload('${encShow}', '${encEp}')">
+                ${escapeAttr(episode.title)}
               </h3>
             </div>
           </div>
@@ -834,7 +1054,57 @@
         if (searchData.error) throw new Error(searchData.error.message);
 
         const matched = searchData.items?.find(it =>
-          it.snippet?.customUrl?.toLowerCase() === `@${cleanHandle.toLowerCase()}` ) \vert{}\vert{} searchData.items?.[0];  channelId = matched?.snippet?.channelId; }  if (!channelId) throw new Error("لم يتم العثور على القناة من الرابط المدخل.");  const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}&key=${apiKey}`); const chData = await chRes.json(); if (chData.error) throw new Error(chData.error.message);  const uploadsId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads; if (!uploadsId) throw new Error("تعذر الوصول لقائمة الفيديوهات للقناة."); return uploadsId; }  async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "", existingEpisodes = [], customProgramName = "") { const apiKey = APP_CONFIG.youtubeApiKey; const existingDurationById = {}; for (const item of (existingEpisodes \vert{}\vert{} [])) { if (item.videoId && item.durationLabel) { existingDurationById[item.videoId] = item.durationLabel; } }  const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50&key=${apiKey}`); const plData = await plRes.json(); if (plData.error) throw new Error(plData.error.message);  let episodes = (plData.items \vert{}\vert{} []) .filter(item => item.snippet?.resourceId?.videoId && item.snippet.title !== "Private video" && item.snippet.title !== "Deleted video") .map(item => { const vid = item.snippet.resourceId.videoId; return { videoId: vid, title: item.snippet.title, thumbnail: getBestThumbnailUrl(item.snippet.thumbnails, vid), publishedAt: item.snippet.publishedAt, durationLabel: existingDurationById[vid] \vert{}\vert{} "", ...(customProgramName ? { customProgramName } : {}) }; });  if (titleFilter.trim()) { const keyword = titleFilter.trim().toLowerCase(); episodes = episodes.filter(ep => ep.title.toLowerCase().includes(keyword)); }  if (episodes.length === 0) { throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في آخر الفيديوهات.` : "لا توجد فيديوهات متاحة.");
+          it.snippet?.customUrl?.toLowerCase() === `@${cleanHandle.toLowerCase()}`
+        ) || searchData.items?.[0];
+
+        channelId = matched?.snippet?.channelId;
+      }
+
+      if (!channelId) throw new Error("لم يتم العثور على القناة من الرابط المدخل.");
+
+      const chRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=contentDetails&id=${channelId}&key=${apiKey}`);
+      const chData = await chRes.json();
+      if (chData.error) throw new Error(chData.error.message);
+
+      const uploadsId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+      if (!uploadsId) throw new Error("تعذر الوصول لقائمة الفيديوهات للقناة.");
+      return uploadsId;
+    }
+
+    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "", existingEpisodes = [], customProgramName = "") {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const existingDurationById = {};
+      for (const item of (existingEpisodes || [])) {
+        if (item.videoId && item.durationLabel) {
+          existingDurationById[item.videoId] = item.durationLabel;
+        }
+      }
+
+      const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50&key=${apiKey}`);
+      const plData = await plRes.json();
+      if (plData.error) throw new Error(plData.error.message);
+
+      let episodes = (plData.items || [])
+        .filter(item => item.snippet?.resourceId?.videoId && item.snippet.title !== "Private video" && item.snippet.title !== "Deleted video")
+        .map(item => {
+          const vid = item.snippet.resourceId.videoId;
+          return {
+            videoId: vid,
+            title: item.snippet.title,
+            thumbnail: getBestThumbnailUrl(item.snippet.thumbnails, vid),
+            publishedAt: item.snippet.publishedAt,
+            durationLabel: existingDurationById[vid] || "",
+            ...(customProgramName ? { customProgramName } : {})
+          };
+        });
+
+      if (titleFilter.trim()) {
+        const keyword = titleFilter.trim().toLowerCase();
+        episodes = episodes.filter(ep => ep.title.toLowerCase().includes(keyword));
+      }
+
+      if (episodes.length === 0) {
+        throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في آخر الفيديوهات.` : "لا توجد فيديوهات متاحة.");
       }
 
       return await enrichEpisodesWithDurations(episodes);
@@ -864,7 +1134,6 @@
       return null;
     }
 
-    // تحليل مدخلات القائمة المخصصة: يقبل رابط فيديو، أو رابط قائمة تشغيل، أو رابط قناة مع اسم برنامج اختياري (مثل: رابط القناة | اسم البرنامج)
     async function resolveCombinedCustomEntries(rawText) {
       const lines = (rawText || "")
         .split(/\r?\n/)
@@ -893,7 +1162,7 @@
         let programName = "";
 
         const sepMatch = line.match(/^(.+?)\s*(?:\||::|=|\s+-\s+)\s*(.+)$/);
-        if (sepMatch && /^https?:\/\//i.test(sepMatch[1].trim())) {
+        if (sepMatch && (/^https?:\/\//i.test(sepMatch[1].trim()) || sepMatch[1].trim().startsWith("@"))) {
           targetPart = sepMatch[1].trim();
           programName = sepMatch[2].trim();
         }
@@ -919,21 +1188,164 @@
 
         if (/^https?:\/\//i.test(targetPart) || targetPart.startsWith("@")) {
           const normalizedUrl = targetPart.startsWith("@")
-            ? `https://www.youtube.com/${targetPart}` : targetPart; const playlistId = await resolvePlaylistIdFromUrl(normalizedUrl); const plEpisodes = await fetchEpisodesByPlaylistId(playlistId, "", [], programName); for (const ep of plEpisodes) { registerEpisode(ep, programName); } } }  const idsNeedingDetails = orderedIds.filter(id => { const item = videoMetaById.get(id); return !item?.durationLabel \vert{}\vert{} item.title === "فيديو يوتيوب"; });  if (idsNeedingDetails.length > 0) { const detailsList = await fetchVideosDetailsByIds(idsNeedingDetails); for (const det of detailsList) { const prev = videoMetaById.get(det.videoId) \vert{}\vert{} {}; videoMetaById.set(det.videoId, { ...prev, title: det.title \vert{}\vert{} prev.title, thumbnail: det.thumbnail \vert{}\vert{} prev.thumbnail, publishedAt: det.publishedAt \vert{}\vert{} prev.publishedAt, durationLabel: det.durationLabel \vert{}\vert{} prev.durationLabel }); } }  return orderedIds.map(id => videoMetaById.get(id)).filter(Boolean); }  async function fetchVideosDetailsByIds(videoIds) { const apiKey = APP_CONFIG.youtubeApiKey; const episodes = []; for (let i = 0; i < videoIds.length; i += 50) { const chunk = videoIds.slice(i, i + 50).join(","); const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(chunk)}&key=${apiKey}`); const data = await res.json(); if (data.error) throw new Error(data.error.message);  for (const item of (data.items \vert{}\vert{} [])) { episodes.push({ videoId: item.id, title: item.snippet?.title \vert{}\vert{} "فيديو يوتيوب", thumbnail: getBestThumbnailUrl(item.snippet?.thumbnails, item.id), publishedAt: item.snippet?.publishedAt \vert{}\vert{} new Date().toISOString(), durationLabel: parseIsoDurationToLabel(item.contentDetails?.duration) }); } } return episodes; }  async function runYoutubeQuickSearch(query, appendMore = false) { const apiKey = APP_CONFIG.youtubeApiKey; const statusEl = document.getElementById("quickSearchStatus"); const btn = document.getElementById("quickSearchBtn");  if (!appendMore \vert{}\vert{} query !== lastSearchQuery) { btn.disabled = true; statusEl.classList.remove("hidden"); statusEl.textContent = "جاري البحث..."; try { const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=3&key=${apiKey}`); const data = await res.json(); if (data.error) throw new Error(data.error.message);  const items = (data.items \vert{}\vert{} []) .filter(it => it.id?.videoId) .map(it => ({ videoId: it.id.videoId, title: it.snippet?.title \vert{}\vert{} "فيديو يوتيوب", channelTitle: it.snippet?.channelTitle \vert{}\vert{} "يوتيوب", thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, it.id.videoId), publishedAt: it.snippet?.publishedAt \vert{}\vert{} "" }));  searchPool = await enrichEpisodesWithDurations(items); lastSearchQuery = query; } catch (err) { statusEl.textContent = "تعذر البحث: " + err.message; btn.disabled = false; return; } finally { btn.disabled = false; } } else { btn.disabled = true; statusEl.classList.remove("hidden"); statusEl.textContent = "جاري جلب 3 نتائج إضافية..."; try { const seenIds = new Set(searchPool.map(x => x.videoId)); const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=9&key=${apiKey}`); const data = await res.json(); if (data.error) throw new Error(data.error.message);  const fresh = []; for (const it of (data.items \vert{}\vert{} [])) { const vid = it.id?.videoId; if (!vid \vert{}\vert{} seenIds.has(vid)) continue; seenIds.add(vid); fresh.push({ videoId: vid, title: it.snippet?.title \vert{}\vert{} "فيديو يوتيوب", channelTitle: it.snippet?.channelTitle \vert{}\vert{} "يوتيوب", thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, vid), publishedAt: it.snippet?.publishedAt \vert{}\vert{} "" }); if (fresh.length === 3) break; }  if (fresh.length > 0) { const enriched = await enrichEpisodesWithDurations(fresh); searchPool = [...searchPool, ...enriched]; } } catch (err) { statusEl.textContent = "تعذر جلب نتائج إضافية: " + err.message; btn.disabled = false; return; } finally { btn.disabled = false; } }  renderQuickSearchResults(statusEl); }  function renderQuickSearchResults(statusEl) { const container = document.getElementById("quickSearchResults"); if (!searchPool.length) { statusEl.classList.remove("hidden"); statusEl.textContent = "لم يتم العثور على نتائج مطابقة."; container.innerHTML = ""; return; }  statusEl.classList.remove("hidden"); statusEl.textContent = `نتائج "${lastSearchQuery}" (${searchPool.length} فيديو)`;  const searchShowObj = { name: `بحث: ${lastSearchQuery}`, category: "بحث" };
+            ? `https://www.youtube.com/${targetPart}`
+            : targetPart;
+          const playlistId = await resolvePlaylistIdFromUrl(normalizedUrl);
+          const plEpisodes = await fetchEpisodesByPlaylistId(playlistId, "", [], programName);
+          for (const ep of plEpisodes) {
+            registerEpisode(ep, programName);
+          }
+        }
+      }
+
+      const idsNeedingDetails = orderedIds.filter(id => {
+        const item = videoMetaById.get(id);
+        return !item?.durationLabel || item.title === "فيديو يوتيوب";
+      });
+
+      if (idsNeedingDetails.length > 0) {
+        const detailsList = await fetchVideosDetailsByIds(idsNeedingDetails);
+        for (const det of detailsList) {
+          const prev = videoMetaById.get(det.videoId) || {};
+          videoMetaById.set(det.videoId, {
+            ...prev,
+            title: det.title || prev.title,
+            thumbnail: det.thumbnail || prev.thumbnail,
+            publishedAt: det.publishedAt || prev.publishedAt,
+            durationLabel: det.durationLabel || prev.durationLabel
+          });
+        }
+      }
+
+      return orderedIds.map(id => videoMetaById.get(id)).filter(Boolean);
+    }
+
+    async function fetchVideosDetailsByIds(videoIds) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const episodes = [];
+      for (let i = 0; i < videoIds.length; i += 50) {
+        const chunk = videoIds.slice(i, i + 50).join(",");
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${encodeURIComponent(chunk)}&key=${apiKey}`);
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        for (const item of (data.items || [])) {
+          episodes.push({
+            videoId: item.id,
+            title: item.snippet?.title || "فيديو يوتيوب",
+            thumbnail: getBestThumbnailUrl(item.snippet?.thumbnails, item.id),
+            publishedAt: item.snippet?.publishedAt || new Date().toISOString(),
+            durationLabel: parseIsoDurationToLabel(item.contentDetails?.duration)
+          });
+        }
+      }
+      return episodes;
+    }
+
+    async function runYoutubeQuickSearch(query, appendMore = false) {
+      const apiKey = APP_CONFIG.youtubeApiKey;
+      const statusEl = document.getElementById("quickSearchStatus");
+      const btn = document.getElementById("quickSearchBtn");
+
+      if (!appendMore || query !== lastSearchQuery) {
+        btn.disabled = true;
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري البحث...";
+        try {
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=3&key=${apiKey}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+
+          const items = (data.items || [])
+            .filter(it => it.id?.videoId)
+            .map(it => ({
+              videoId: it.id.videoId,
+              title: it.snippet?.title || "فيديو يوتيوب",
+              channelTitle: it.snippet?.channelTitle || "يوتيوب",
+              thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, it.id.videoId),
+              publishedAt: it.snippet?.publishedAt || ""
+            }));
+
+          searchPool = await enrichEpisodesWithDurations(items);
+          lastSearchQuery = query;
+        } catch (err) {
+          statusEl.textContent = "تعذر البحث: " + err.message;
+          btn.disabled = false;
+          return;
+        } finally {
+          btn.disabled = false;
+        }
+      } else {
+        btn.disabled = true;
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "جاري جلب 3 نتائج إضافية...";
+        try {
+          const seenIds = new Set(searchPool.map(x => x.videoId));
+          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=9&key=${apiKey}`);
+          const data = await res.json();
+          if (data.error) throw new Error(data.error.message);
+
+          const fresh = [];
+          for (const it of (data.items || [])) {
+            const vid = it.id?.videoId;
+            if (!vid || seenIds.has(vid)) continue;
+            seenIds.add(vid);
+            fresh.push({
+              videoId: vid,
+              title: it.snippet?.title || "فيديو يوتيوب",
+              channelTitle: it.snippet?.channelTitle || "يوتيوب",
+              thumbnail: getBestThumbnailUrl(it.snippet?.thumbnails, vid),
+              publishedAt: it.snippet?.publishedAt || ""
+            });
+            if (fresh.length === 3) break;
+          }
+
+          if (fresh.length > 0) {
+            const enriched = await enrichEpisodesWithDurations(fresh);
+            searchPool = [...searchPool, ...enriched];
+          }
+        } catch (err) {
+          statusEl.textContent = "تعذر جلب نتائج إضافية: " + err.message;
+          btn.disabled = false;
+          return;
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      renderQuickSearchResults(statusEl);
+    }
+
+    function renderQuickSearchResults(statusEl) {
+      const container = document.getElementById("quickSearchResults");
+      if (!searchPool.length) {
+        statusEl.classList.remove("hidden");
+        statusEl.textContent = "لم يتم العثور على نتائج مطابقة.";
+        container.innerHTML = "";
+        return;
+      }
+
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = `نتائج "${lastSearchQuery}" (${searchPool.length} فيديو)`;
+
+      const searchShowObj = { name: `بحث: ${lastSearchQuery}`, category: "بحث" };
+      const encShow = encodeCardPayload(searchShowObj);
+
       container.innerHTML = searchPool.map(ep => {
+        const encEp = encodeCardPayload(ep);
         const durationBadge = ep.durationLabel
-          ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
+          ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/80 text-white text-[11px] font-medium tabular-nums">${escapeAttr(ep.durationLabel)}</span>`
           : "";
         return `
-          <div onclick='openPlayerModal(${JSON.stringify(searchShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'
+          <div onclick="playFromPayload('${encShow}', '${encEp}')"
             class="panel rounded-xl overflow-hidden hover:border-purplePrimary/50 transition cursor-pointer flex flex-col">
             <div class="relative aspect-video bg-black">
-              <img src="${ep.thumbnail}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
+              <img src="${escapeAttr(ep.thumbnail)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
               ${durationBadge}
             </div>
             <div class="p-3 space-y-1">
-              <h4 class="text-xs font-semibold text-white line-clamp-2 leading-snug">${ep.title}</h4>
-              <p class="text-[11px] text-purpleLight/60 truncate">${ep.channelTitle}</p>
+              <h4 class="text-xs font-semibold text-white line-clamp-2 leading-snug">${escapeAttr(ep.title)}</h4>
+              <p class="text-[11px] text-purpleLight/60 truncate">${escapeAttr(ep.channelTitle)}</p>
             </div>
           </div>
         `;
@@ -953,6 +1365,7 @@
 
     document.getElementById("addShowForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (!currentUser) return;
       const name = document.getElementById("showNameInput").value.trim();
       const category = document.getElementById("showCategoryInput").value.trim();
       const url = document.getElementById("showUrlInput").value.trim();
@@ -981,7 +1394,48 @@
           episodes,
           updatedAt: Date.now()
         };
-        const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newShow); shows.unshift({ id: docRef.id, ...newShow });  e.target.reset(); document.getElementById("showUncompletedLimitInput").value = "3"; document.getElementById("showSortOrderInput").value = "newest"; statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`; refreshAllViews(); } catch (err) { statusEl.textContent = "خطأ: " + err.message; } finally { btn.disabled = false; } });  document.getElementById("addCustomListForm").addEventListener("submit", async (e) => { e.preventDefault(); const name = document.getElementById("customListNameInput").value.trim(); const category = document.getElementById("customListCategoryInput").value.trim(); const maxAgeDays = Number(document.getElementById("customListMaxAgeInput").value \vert{}\vert{} 0); const rawUrls = document.getElementById("customListUrlsInput").value; const statusEl = document.getElementById("addCustomListStatus"); const btn = document.getElementById("addCustomListBtn");  btn.disabled = true; statusEl.textContent = "جاري تحليل الروابط وجلب الفيديوهات..."; try { const episodes = await resolveCombinedCustomEntries(rawUrls); if (episodes.length === 0) { throw new Error("لم يتم العثور على فيديوهات أو قوائم أو قنوات صالحة."); }  const newList = { name, category, sourceType: "custom", maxAgeDays, episodes, updatedAt: Date.now() }; const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newList);
+        const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newShow);
+        shows.unshift({ id: docRef.id, ...newShow });
+
+        e.target.reset();
+        document.getElementById("showUncompletedLimitInput").value = "3";
+        document.getElementById("showSortOrderInput").value = "newest";
+        statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
+        refreshAllViews();
+      } catch (err) {
+        statusEl.textContent = "خطأ: " + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("addCustomListForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const name = document.getElementById("customListNameInput").value.trim();
+      const category = document.getElementById("customListCategoryInput").value.trim();
+      const maxAgeDays = Number(document.getElementById("customListMaxAgeInput").value || 0);
+      const rawUrls = document.getElementById("customListUrlsInput").value;
+      const statusEl = document.getElementById("addCustomListStatus");
+      const btn = document.getElementById("addCustomListBtn");
+
+      btn.disabled = true;
+      statusEl.textContent = "جاري تحليل الروابط وجلب الفيديوهات...";
+      try {
+        const episodes = await resolveCombinedCustomEntries(rawUrls);
+        if (episodes.length === 0) {
+          throw new Error("لم يتم العثور على فيديوهات أو قوائم أو قنوات صالحة.");
+        }
+
+        const newList = {
+          name,
+          category,
+          sourceType: "custom",
+          maxAgeDays,
+          episodes,
+          updatedAt: Date.now()
+        };
+        const docRef = await addDoc(collection(db, `users/${currentUser.uid}/shows`), newList);
         shows.unshift({ id: docRef.id, ...newList });
 
         e.target.reset();
@@ -995,6 +1449,7 @@
     });
 
     async function syncYoutubeShows({ showAlertOnError = true, markToday = false } = {}) {
+      if (!currentUser) return;
       const icon = document.getElementById("refreshIcon");
       icon.classList.add("animate-spin");
       try {
@@ -1028,16 +1483,41 @@
       }
     }
 
-    document.getElementById("refreshAllBtn").addEventListener("click", () => syncYoutubeShows({ showAlertOnError: true, markToday: true }));
+    document.getElementById("refreshAllBtn").addEventListener("click", () => {
+      syncYoutubeShows({ showAlertOnError: true, markToday: true }).catch(() => {});
+    });
 
     function renderCategoryFilters() {
       const cats = ["ALL", ...new Set(shows.map(s => s.category).filter(Boolean))];
       const container = document.getElementById("categoryFilters");
       container.innerHTML = cats.map(c => {
         const active = c === activeCategory;
-        return `<button data-cat="${c}" class="cat-pill whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+        return `<button data-cat="${escapeAttr(c)}" class="cat-pill whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
           active ? "bg-purplePrimary text-white" : "bg-bgCard text-purpleLight/70 hover:text-white border border-purple-500/15"
-        }">${c === "ALL" ? "الكل" : c}</button>`; }).join("");  container.querySelectorAll(".cat-pill").forEach(btn => { btn.addEventListener("click", () => { activeCategory = btn.dataset.cat; renderCategoryFilters(); renderShowsGrid(); }); }); }  function renderShowsGrid() { const grid = document.getElementById("showsGrid"); const empty = document.getElementById("emptyShowsState");  const visibleShows = shows.filter(s => { const catOk = activeCategory === "ALL" \vert{}\vert{} s.category === activeCategory; if (!catOk) return false; const eps = getOrderedEpisodesForShow(s); return eps.length > 0; });  document.getElementById("showsCount").textContent = `${visibleShows.length} عنصر`;
+        }">${c === "ALL" ? "الكل" : escapeAttr(c)}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeCategory = btn.dataset.cat;
+          renderCategoryFilters();
+          renderShowsGrid();
+        });
+      });
+    }
+
+    function renderShowsGrid() {
+      const grid = document.getElementById("showsGrid");
+      const empty = document.getElementById("emptyShowsState");
+
+      const visibleShows = shows.filter(s => {
+        const catOk = activeCategory === "ALL" || s.category === activeCategory;
+        if (!catOk) return false;
+        const eps = getOrderedEpisodesForShow(s);
+        return eps.length > 0;
+      });
+
+      document.getElementById("showsCount").textContent = `${visibleShows.length} عنصر`;
 
       if (visibleShows.length === 0) {
         grid.innerHTML = "";
@@ -1055,13 +1535,13 @@
         const displayName = latest.customProgramName || show.name;
 
         return `
-          <div onclick="openShowDetail('${show.id}')"
+          <div onclick="openShowDetail('${escapeAttr(show.id)}')"
             class="group relative aspect-video rounded-xl overflow-hidden bg-bgCard border border-purple-500/20 cursor-pointer hover:border-purplePrimary transition">
-            <img src="${thumbSrc}" onerror="handleThumbError(this, '${latest.videoId \vert{}\vert{} ''}')" alt="${displayName}" loading="lazy" class="w-full h-full object-cover" />
+            <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(latest.videoId || '')}')" alt="${escapeAttr(displayName)}" loading="lazy" class="w-full h-full object-cover" />
             ${isNew ? `<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-purplePrimary"></span>` : ""}
             <div class="absolute inset-0 bg-gradient-to-t from-bgMain via-bgMain/70 to-transparent flex flex-col justify-end p-3 pointer-events-none">
-              <span class="text-[10px] text-purpleLight font-medium">${show.category}</span>
-              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-1">${displayName}</h3>
+              <span class="text-[10px] text-purpleLight font-medium">${escapeAttr(show.category)}</span>
+              <h3 class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-1">${escapeAttr(displayName)}</h3>
             </div>
           </div>
         `;
@@ -1069,7 +1549,17 @@
     }
 
     function updateEpisodeCardInDom(videoId) {
-      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`); if (!card) return false;  const pct = getVideoPercent(videoId); const isDone = isVideoCompleted(videoId); const badgeEl = card.querySelector("[data-role='progress-badge']"); const barEl = card.querySelector("[data-role='progress-bar']"); const actionBtn = card.querySelector("[data-role='complete-btn']");  if (badgeEl) { badgeEl.textContent = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
+      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      if (!card) return false;
+
+      const pct = getVideoPercent(videoId);
+      const isDone = isVideoCompleted(videoId);
+      const badgeEl = card.querySelector("[data-role='progress-badge']");
+      const barEl = card.querySelector("[data-role='progress-bar']");
+      const actionBtn = card.querySelector("[data-role='complete-btn']");
+
+      if (badgeEl) {
+        badgeEl.textContent = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
         badgeEl.className = `absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
           isDone
             ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
@@ -1077,7 +1567,8 @@
         }`;
       }
       if (barEl) {
-        barEl.className = `h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}`; barEl.style.width = `${isDone ? 100 : pct}%`;
+        barEl.className = `h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}`;
+        barEl.style.width = `${isDone ? 100 : pct}%`;
       }
       if (actionBtn) {
         actionBtn.textContent = isDone ? "مكتمل ✓" : "تحديد كمكتمل";
@@ -1086,7 +1577,7 @@
             ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
             : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
         }`;
-        actionBtn.setAttribute("onclick", `toggleVideoCompleted('${videoId}',${!isDone})`);
+        actionBtn.setAttribute("onclick", `toggleVideoCompleted('${escapeAttr(videoId)}', ${!isDone})`);
       }
 
       if (isDone) {
@@ -1104,7 +1595,12 @@
       selectedShowId = showId;
       const isCustom = show.sourceType === "custom";
       const orderText = show.sortOrder === "oldest" ? "من الأقدم" : "من الأحدث";
-      const typeLabel = isCustom ? "قائمة مخصصة" : `قناة/لستة (${orderText})`;  const eps = getOrderedEpisodesForShow(show);  document.getElementById("detailShowTitle").textContent = show.name; document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} •${eps.length} فيديو`;
+      const typeLabel = isCustom ? "قائمة مخصصة" : `قناة/لستة (${orderText})`;
+
+      const eps = getOrderedEpisodesForShow(show);
+
+      document.getElementById("detailShowTitle").textContent = show.name;
+      document.getElementById("detailShowMeta").textContent = `${show.category} • ${typeLabel} • ${eps.length} فيديو`;
 
       const manageBtn = document.getElementById("detailManageBtn");
       manageBtn.onclick = () => {
@@ -1122,22 +1618,24 @@
           const statusLabel = isDone ? "مكتمل ١٠٠٪" : `مكتمل ${pct}٪`;
           const thumbSrc = getBestThumbnailUrl(null, ep.videoId) || ep.thumbnail || "";
           const epShowObj = ep.customProgramName ? { ...show, name: ep.customProgramName } : show;
+          const encShow = encodeCardPayload(epShowObj);
+          const encEp = encodeCardPayload(ep);
           const durationBadge = ep.durationLabel
-            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${ep.durationLabel}</span>`
+            ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/85 text-white text-[11px] font-medium tabular-nums">${escapeAttr(ep.durationLabel)}</span>`
             : "";
 
           if (isCustom) {
             return `
-              <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
-                <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(epShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                  <img src="${thumbSrc}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
+              <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+                <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
+                  <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
                   ${durationBadge}
                 </div>
                 <div class="p-3.5 flex-1 flex flex-col justify-between gap-2">
-                  ${ep.customProgramName ? `<span class="text-[10px] font-semibold text-purpleLight">${ep.customProgramName}</span>` : ""}
+                  ${ep.customProgramName ? `<span class="text-[10px] font-semibold text-purpleLight">${escapeAttr(ep.customProgramName)}</span>` : ""}
                   <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
-                    onclick='openPlayerModal(${JSON.stringify(epShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                    ${ep.title}
+                    onclick="playFromPayload('${encShow}', '${encEp}')">
+                    ${escapeAttr(ep.title)}
                   </h4>
                   <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
                 </div>
@@ -1146,10 +1644,563 @@
           }
 
           return `
-            <div data-video-id="${ep.videoId}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
-              <div class="relative aspect-video bg-black cursor-pointer" onclick='openPlayerModal(${JSON.stringify(epShowObj).replace(/'/g, "&#39;")}, ${JSON.stringify(ep).replace(/'/g, "&#39;")})'>
-                <img src="${thumbSrc}" onerror="handleThumbError(this, '${ep.videoId}')" loading="lazy" class="w-full h-full object-cover" />
+            <div data-video-id="${escapeAttr(ep.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
+              <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
+                <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(ep.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
 
                 <button type="button" title="إخفاء الفيديو"
-                  onclick="event.stopPropagation(); hideVideoFromList('${ep.videoId}')"
-                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-
+                  onclick="event.stopPropagation(); hideVideoFromList('${escapeAttr(ep.videoId)}')"
+                  class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
+                  ✕
+                </button>
+
+                ${durationBadge}
+
+                <div data-role="progress-badge" class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                  isDone
+                    ? "bg-emerald-950/90 text-emerald-200 border-emerald-400/40"
+                    : "bg-bgMain/90 text-purpleLight border-purple-400/30"
+                }">
+                  ${statusLabel}
+                </div>
+
+                <div class="absolute bottom-0 inset-x-0 h-1.5 bg-white/15">
+                  <div data-role="progress-bar" class="h-full ${isDone ? "bg-emerald-400" : "bg-purplePrimary"}" style="width: ${isDone ? 100 : pct}%"></div>
+                </div>
+              </div>
+
+              <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+                <h4 class="text-xs sm:text-sm font-semibold text-white line-clamp-2 leading-relaxed cursor-pointer"
+                  onclick="playFromPayload('${encShow}', '${encEp}')">
+                  ${escapeAttr(ep.title)}
+                </h4>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <span class="text-[11px] text-purpleLight/50">${ep.publishedAt ? new Date(ep.publishedAt).toLocaleDateString("ar-SA") : ""}</span>
+                  <button data-role="complete-btn" type="button" onclick="toggleVideoCompleted('${escapeAttr(ep.videoId)}', ${!isDone})"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${
+                      isDone
+                        ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                        : "bg-purplePrimary/20 text-purpleLight hover:bg-purplePrimary hover:text-white"
+                    }">
+                    ${isDone ? "مكتمل ✓" : "تحديد كمكتمل"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      switchTab("show-detail");
+    };
+
+    window.toggleVideoCompleted = async function(videoId, markDone) {
+      if (!currentUser) return;
+      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false, hiddenFromList: false };
+      const updated = {
+        ...prev,
+        percent: markDone ? 100 : (prev.percent >= 90 ? 0 : (prev.percent || 0)),
+        completed: markDone,
+        hiddenFromList: markDone ? prev.hiddenFromList : false,
+        updatedAt: Date.now()
+      };
+      progressMap[videoId] = updated;
+      if (markDone) clearSmallLivePointer();
+      updateEpisodeCardInDom(videoId);
+      renderHomeFeed();
+      renderShowsGrid();
+      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated).catch(() => {});
+    };
+
+    window.hideVideoFromList = async function(videoId) {
+      if (!currentUser) return;
+      const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false };
+      const updated = {
+        ...prev,
+        hiddenFromList: true,
+        updatedAt: Date.now()
+      };
+      progressMap[videoId] = updated;
+
+      const card = document.querySelector(`#episodesList [data-video-id="${videoId}"]`);
+      if (card) card.remove();
+
+      renderHomeFeed();
+      renderShowsGrid();
+      await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated).catch(() => {});
+    };
+
+    let pendingRemovedCustomIds = new Set();
+
+    function renderEditCustomEpisodesList(show) {
+      const box = document.getElementById("editCustomEpisodesManager");
+      const currentEps = (show.episodes || []).filter(ep => !pendingRemovedCustomIds.has(ep.videoId));
+      if (currentEps.length === 0) {
+        box.innerHTML = `<p class="text-xs text-purpleLight/50 py-3">لا توجد فيديوهات في القائمة حالياً.</p>`;
+        return;
+      }
+      box.innerHTML = currentEps.map(ep => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <span class="text-xs text-white truncate">${ep.customProgramName ? `[${escapeAttr(ep.customProgramName)}] ` : ""}${escapeAttr(ep.title)}</span>
+          <button type="button" onclick="markCustomEpisodeRemoved('${escapeAttr(ep.videoId)}', '${escapeAttr(show.id)}')"
+            class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] shrink-0">
+            إزالة
+          </button>
+        </div>
+      `).join("");
+    }
+
+    window.markCustomEpisodeRemoved = function(videoId, showId) {
+      pendingRemovedCustomIds.add(videoId);
+      const show = shows.find(s => s.id === showId);
+      if (show) renderEditCustomEpisodesList(show);
+    };
+
+    window.openEditShowModal = function(showId) {
+      const show = shows.find(s => s.id === showId);
+      if (!show) return;
+
+      pendingRemovedCustomIds = new Set();
+      document.getElementById("editShowId").value = show.id;
+      document.getElementById("editShowName").value = show.name || "";
+      document.getElementById("editShowCategory").value = show.category || "";
+      document.getElementById("editShowMaxAge").value = String(show.maxAgeDays || 0);
+
+      if (show.sourceType === "custom") {
+        document.getElementById("editYoutubeFields").classList.add("hidden");
+        document.getElementById("editCustomFields").classList.remove("hidden");
+        document.getElementById("editCustomExtraUrls").value = "";
+        renderEditCustomEpisodesList(show);
+      } else {
+        document.getElementById("editYoutubeFields").classList.remove("hidden");
+        document.getElementById("editCustomFields").classList.add("hidden");
+        document.getElementById("editShowUrl").value = show.url || "";
+        document.getElementById("editShowFilter").value = show.filterKeyword || "";
+        document.getElementById("editUncompletedLimit").value = String(show.uncompletedLimit || 3);
+        document.getElementById("editSortOrder").value = show.sortOrder || "newest";
+      }
+
+      document.getElementById("restoreHiddenBtn").onclick = async () => {
+        if (!currentUser) return;
+        for (const ep of (show.episodes || [])) {
+          if (progressMap[ep.videoId]?.hiddenFromList) {
+            progressMap[ep.videoId].hiddenFromList = false;
+            await setDoc(doc(db, `users/${currentUser.uid}/progress/${ep.videoId}`), progressMap[ep.videoId]).catch(() => {});
+          }
+        }
+        renderHomeFeed();
+        renderShowsGrid();
+        if (selectedShowId === show.id) openShowDetail(show.id);
+        alert("تمت إعادة إظهار جميع الفيديوهات المخفية لهذه القائمة.");
+      };
+
+      const modal = document.getElementById("editShowModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    };
+
+    window.closeEditShowModal = function() {
+      pendingRemovedCustomIds = new Set();
+      returnToShowIdAfterEdit = null;
+      const modal = document.getElementById("editShowModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    };
+
+    document.getElementById("editShowForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const showId = document.getElementById("editShowId").value;
+      const show = shows.find(s => s.id === showId);
+      if (!show || !currentUser) return;
+
+      const btn = document.getElementById("saveEditShowBtn");
+      btn.disabled = true;
+      btn.textContent = "جاري الحفظ...";
+
+      const targetShowId = returnToShowIdAfterEdit;
+
+      try {
+        show.name = document.getElementById("editShowName").value.trim();
+        show.category = document.getElementById("editShowCategory").value.trim();
+        show.maxAgeDays = Number(document.getElementById("editShowMaxAge").value || 0);
+
+        if (show.sourceType === "custom") {
+          let kept = (show.episodes || []).filter(ep => !pendingRemovedCustomIds.has(ep.videoId));
+          const extraText = document.getElementById("editCustomExtraUrls").value;
+          if (extraText.trim()) {
+            const addedEps = await resolveCombinedCustomEntries(extraText);
+            const existingIndexMap = new Map(kept.map((x, idx) => [x.videoId, idx]));
+            for (const addEp of addedEps) {
+              if (existingIndexMap.has(addEp.videoId)) {
+                const idx = existingIndexMap.get(addEp.videoId);
+                kept[idx] = { ...kept[idx], customProgramName: addEp.customProgramName || kept[idx].customProgramName || "" };
+              } else {
+                kept.push(addEp);
+              }
+            }
+          }
+          show.episodes = kept;
+        } else {
+          const newUrl = document.getElementById("editShowUrl").value.trim();
+          const newFilter = document.getElementById("editShowFilter").value.trim();
+          show.uncompletedLimit = Math.max(1, Number(document.getElementById("editUncompletedLimit").value || 3));
+          show.sortOrder = document.getElementById("editSortOrder").value || "newest";
+
+          const urlChanged = newUrl && newUrl !== show.url;
+          const filterChanged = newFilter !== (show.filterKeyword || "");
+
+          show.url = newUrl || show.url;
+          show.filterKeyword = newFilter;
+
+          if (urlChanged || filterChanged) {
+            const pid = await resolvePlaylistIdFromUrl(show.url);
+            show.playlistId = pid;
+            show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter, show.episodes || []);
+          } else if (show.episodes?.length) {
+            show.episodes = await enrichEpisodesWithDurations(show.episodes);
+          }
+        }
+
+        show.updatedAt = Date.now();
+        await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show);
+
+        closeEditShowModal();
+        refreshAllViews();
+
+        if (targetShowId) {
+          openShowDetail(targetShowId);
+        } else if (selectedShowId === show.id && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+          openShowDetail(show.id);
+        }
+      } catch (err) {
+        alert("تعذر حفظ التعديل: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "حفظ التعديلات";
+      }
+    });
+
+    window.openPlayerModal = async function(show, episode) {
+      if (!show || !episode || !episode.videoId) return;
+      isPlayerOpen = true;
+      activeVideo = { show, episode };
+      lastLocalTickAt = Date.now();
+      pendingWatchSeconds = 0;
+
+      const displayShowName = episode.customProgramName || show.name || "";
+      document.getElementById("playerShowName").textContent = `${displayShowName} • ${show.category || ""}`;
+      document.getElementById("playerVideoTitle").textContent = episode.title || "";
+      document.getElementById("playerProgressText").textContent = "جاري تجهيز المشغل...";
+
+      const modal = document.getElementById("playerModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+
+      const saved = progressMap[episode.videoId];
+      const startSeconds = (saved && !saved.completed && saved.seconds) ? Math.floor(saved.seconds) : 0;
+
+      const host = document.getElementById("ytPlayerHost");
+      host.innerHTML = `<div id="ytPlayerDynamic" class="w-full h-full"></div>`;
+
+      await loadYouTubeIframeApiOnce();
+      if (!isPlayerOpen || !activeVideo || activeVideo.episode.videoId !== episode.videoId) return;
+
+      ytPlayer = new window.YT.Player("ytPlayerDynamic", {
+        videoId: episode.videoId,
+        width: "100%",
+        height: "100%",
+        playerVars: { autoplay: 1, start: startSeconds, rel: 0 },
+        events: {
+          onReady: () => {
+            document.getElementById("playerProgressText").textContent = "جاهز للتشغيل • مزامنة كل 5 دقائق";
+          },
+          onStateChange: async (event) => {
+            if (event.data === window.YT.PlayerState.PLAYING) {
+              lastLocalTickAt = Date.now();
+              startTrackingTimers();
+            } else {
+              stopTrackingTimers();
+              const isEnded = event.data === window.YT.PlayerState.ENDED;
+              syncSnapshotToMemoryAndLocal(isEnded);
+              await flushToFirestore(isEnded).catch(() => {});
+            }
+          }
+        }
+      });
+    };
+
+    function startTrackingTimers() {
+      stopTrackingTimers();
+      localTickTimer = setInterval(() => {
+        const now = Date.now();
+        const deltaSec = Math.min(10, Math.max(0, Math.round((now - lastLocalTickAt) / 1000)));
+        lastLocalTickAt = now;
+        pendingWatchSeconds += deltaSec;
+        syncSnapshotToMemoryAndLocal(false);
+      }, 5000);
+
+      firestoreSyncTimer = setInterval(() => {
+        flushToFirestore(false).catch(() => {});
+      }, FIRESTORE_SYNC_INTERVAL_MS);
+    }
+
+    function stopTrackingTimers() {
+      if (localTickTimer) {
+        clearInterval(localTickTimer);
+        localTickTimer = null;
+      }
+      if (firestoreSyncTimer) {
+        clearInterval(firestoreSyncTimer);
+        firestoreSyncTimer = null;
+      }
+    }
+
+    function syncSnapshotToMemoryAndLocal(forceComplete = false) {
+      if (!ytPlayer || !activeVideo || typeof ytPlayer.getCurrentTime !== "function") return;
+      const current = ytPlayer.getCurrentTime() || 0;
+      const duration = ytPlayer.getDuration() || 1;
+      const percent = forceComplete ? 100 : Math.min(100, Math.round((current / duration) * 100));
+      const completed = forceComplete || percent >= 90;
+
+      const prev = progressMap[activeVideo.episode.videoId] || {};
+      const finalSeconds = completed ? duration : current;
+
+      progressMap[activeVideo.episode.videoId] = {
+        ...prev,
+        seconds: finalSeconds,
+        duration,
+        percent: completed ? 100 : percent,
+        completed,
+        updatedAt: Date.now()
+      };
+
+      writeSmallLivePointer(
+        activeVideo.episode.videoId,
+        finalSeconds,
+        duration,
+        completed,
+        activeVideo.show?.category || ""
+      );
+
+      document.getElementById("playerProgressText").textContent = completed
+        ? "مكتمل ١٠٠٪"
+        : `عند ${formatSeconds(current)} (${percent}٪) • مزامنة كل 5 د`;
+    }
+
+    async function flushToFirestore(forceComplete = false) {
+      if (!activeVideo || !currentUser) return;
+      syncSnapshotToMemoryAndLocal(forceComplete);
+
+      const vid = activeVideo.episode.videoId;
+      const record = progressMap[vid];
+      if (record) {
+        await setDoc(doc(db, `users/${currentUser.uid}/progress/${vid}`), record).catch(() => {});
+        if (record.completed) {
+          clearSmallLivePointer();
+        }
+      }
+
+      if (pendingWatchSeconds > 0 && activeVideo.show?.category) {
+        const logEntry = {
+          category: activeVideo.show.category,
+          seconds: pendingWatchSeconds,
+          timestamp: Date.now()
+        };
+        pendingWatchSeconds = 0;
+        watchLogs.push(logEntry);
+        await addDoc(collection(db, `users/${currentUser.uid}/watchLogs`), logEntry).catch(() => {});
+      }
+    }
+
+    document.getElementById("markCompletedBtn").addEventListener("click", async () => {
+      await flushToFirestore(true).catch(() => {});
+    });
+
+    window.closePlayerModal = async function() {
+      stopTrackingTimers();
+      const wasCompleted = Boolean(activeVideo && isVideoCompleted(activeVideo.episode.videoId));
+      await flushToFirestore(wasCompleted).catch(() => {});
+
+      if (ytPlayer) {
+        try { ytPlayer.destroy(); } catch {}
+        ytPlayer = null;
+      }
+      document.getElementById("ytPlayerHost").innerHTML = "";
+      activeVideo = null;
+      isPlayerOpen = false;
+
+      const modal = document.getElementById("playerModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+
+      renderHomeFeed();
+      renderShowsGrid();
+      renderManageList();
+      if (selectedShowId && !document.getElementById("tab-show-detail").classList.contains("hidden")) {
+        openShowDetail(selectedShowId);
+      }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isPlayerOpen) {
+        syncSnapshotToMemoryAndLocal(false);
+        flushToFirestore(false).catch(() => {});
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (isPlayerOpen) {
+        syncSnapshotToMemoryAndLocal(false);
+      }
+    });
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function getAgeLabel(days) {
+      const d = Number(days || 0);
+      if (d === 7) return "آخر أسبوع";
+      if (d === 30) return "آخر شهر";
+      if (d === 180) return "آخر 6 أشهر";
+      if (d === 365) return "آخر سنة";
+      return "الكل";
+    }
+
+    function renderManageList() {
+      const list = document.getElementById("manageShowsList");
+      if (shows.length === 0) {
+        list.innerHTML = `<p class="text-xs text-purpleLight/60 py-4">لا توجد برامج أو قوائم مضافة.</p>`;
+        return;
+      }
+      list.innerHTML = shows.map(s => {
+        const isCustom = s.sourceType === "custom";
+        const badge = isCustom ? "قائمة مخصصة" : "يوتيوب";
+        const visibleCount = getOrderedEpisodesForShow(s).length;
+        const extraMeta = isCustom
+          ? `${visibleCount} فيديو • المدة: ${getAgeLabel(s.maxAgeDays)}`
+          : `${visibleCount} ظاهر (حد غير المكتمل ${Number(s.uncompletedLimit || 3)}) • ${s.sortOrder === "oldest" ? "الأقدم" : "الأحدث"} • المدة: ${getAgeLabel(s.maxAgeDays)}`;
+
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-white truncate">
+                ${escapeAttr(s.name)}
+                <span class="text-xs font-normal text-purpleLight">(${escapeAttr(s.category)})</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-purplePrimary/15 text-purpleLight mr-1">${badge}</span>
+              </p>
+              <p class="text-xs text-purpleLight/60">
+                ${escapeAttr(extraMeta)}
+                ${s.filterKeyword ? ` • فلتر: "${escapeAttr(s.filterKeyword)}"` : ""}
+              </p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="returnToShowIdAfterEdit = null; openEditShowModal('${escapeAttr(s.id)}')" class="px-3 py-1.5 rounded-lg bg-purplePrimary/20 hover:bg-purplePrimary/35 text-purpleLight text-xs font-medium">
+                تعديل
+              </button>
+              <button type="button" onclick="deleteShow('${escapeAttr(s.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-xs font-medium">
+                حذف
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.deleteShow = async function(showId) {
+      if (!currentUser) return;
+      if (!confirm("هل تريدين حذف هذا العنصر من مكتبتك؟")) return;
+      await deleteDoc(doc(db, `users/${currentUser.uid}/shows/${showId}`)).catch(() => {});
+      shows = shows.filter(s => s.id !== showId);
+      sessionInProgressOrder = sessionInProgressOrder.filter(id => id !== showId);
+      sessionUnstartedOrder = sessionUnstartedOrder.filter(id => id !== showId);
+      refreshAllViews();
+    };
+
+    document.querySelectorAll(".range-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStatRange = btn.dataset.range;
+        document.querySelectorAll(".range-btn").forEach(b => {
+          b.className = b === btn
+            ? "range-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-purplePrimary text-white"
+            : "range-btn px-3 py-1.5 rounded-lg text-xs font-medium text-purpleLight/70 hover:text-white";
+        });
+        renderStats();
+      });
+    });
+
+    function renderStats() {
+      const now = Date.now();
+      const rangeMs = activeStatRange === "week" ? 7 * 86400000
+        : activeStatRange === "month" ? 30 * 86400000
+        : 365 * 86400000;
+
+      const filteredLogs = watchLogs.filter(l => (now - l.timestamp) <= rangeMs);
+      const totalSeconds = filteredLogs.reduce((acc, l) => acc + (l.seconds || 0), 0);
+      const totalMins = Math.round(totalSeconds / 60);
+      document.getElementById("statTotalTime").textContent = totalMins >= 60
+        ? `${(totalMins / 60).toFixed(1)} ساعة`
+        : `${totalMins} دقيقة`;
+
+      const catTotals = {};
+      const dayTotals = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+      const hourTotals = {};
+
+      filteredLogs.forEach(l => {
+        const mins = (l.seconds || 0) / 60;
+        catTotals[l.category] = (catTotals[l.category] || 0) + mins;
+        const d = new Date(l.timestamp);
+        dayTotals[d.getDay()] += mins;
+        const h = d.getHours();
+        hourTotals[h] = (hourTotals[h] || 0) + mins;
+      });
+
+      const dayNames = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+      const topCat = Object.entries(catTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopCategory").textContent = topCat ? topCat[0] : "—";
+
+      const topDay = Object.entries(dayTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopDay").textContent = (topDay && topDay[1] > 0) ? dayNames[topDay[0]] : "—";
+
+      const topHour = Object.entries(hourTotals).sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("statTopHour").textContent = topHour ? formatHourLabel(Number(topHour[0])) : "—";
+
+      renderBarChart("chartCategories", Object.entries(catTotals).sort((a, b) => b[1] - a[1]));
+      renderBarChart("chartDays", dayNames.map((name, idx) => [name, dayTotals[idx]]));
+      renderBarChart("chartHours", Object.entries(hourTotals).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([h, m]) => [formatHourLabel(Number(h)), m]));
+    }
+
+    function formatHourLabel(h) {
+      const period = h >= 12 ? "م" : "ص";
+      const hour12 = h % 12 === 0 ? 12 : h % 12;
+      return `${hour12}:00 ${period}`;
+    }
+
+    function renderBarChart(containerId, entries) {
+      const container = document.getElementById(containerId);
+      const maxVal = Math.max(...entries.map(e => e[1]), 1);
+      if (entries.length === 0 || entries.every(e => e[1] === 0)) {
+        container.innerHTML = `<p class="text-purpleLight/50">لا توجد بيانات مشاهدة في هذه الفترة بعد.</p>`;
+        return;
+      }
+      container.innerHTML = entries.map(([label, mins]) => {
+        const pct = Math.round((mins / maxVal) * 100);
+        return `
+          <div>
+            <div class="flex justify-between mb-1">
+              <span class="text-purpleLight">${escapeAttr(label)}</span>
+              <span class="text-purpleLight/60">${Math.round(mins)} د</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-bgMain overflow-hidden">
+              <div class="h-full bg-purplePrimary rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+  </script>
+</body>
+</html>
