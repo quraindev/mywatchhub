@@ -115,9 +115,8 @@
       <!-- 0. تبويب الرئيسية -->
       <section id="tab-home" class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-white">الرئيسية</h2>
-            <p class="text-xs text-purpleLight/70">فيديو غير مكتمل واحد لكل قناة/قائمة؛ أولاً الفيديوهات قيد المشاهدة ثم غير المشاهدة بعشوائية تتجدد عند كل فتح</p>
+          <div id="homeCategoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button data-cat="ALL" class="home-cat-pill px-3 py-1 rounded-full text-xs font-medium bg-purplePrimary text-white">الكل</button>
           </div>
           <span id="homeFeedCount" class="text-xs text-purpleLight/60"></span>
         </div>
@@ -125,7 +124,7 @@
         <div id="homeFeedGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
 
         <div id="emptyHomeFeedState" class="hidden text-center py-14 panel rounded-2xl">
-          <p class="text-sm text-purpleLight/80 mb-3">لا توجد فيديوهات غير مكتملة متاحة في القائمات حالياً</p>
+          <p class="text-sm text-purpleLight/80 mb-3">لا توجد فيديوهات غير مكتملة متاحة في الرئيسية حالياً</p>
           <button onclick="switchTab('lists')" class="px-4 py-2 rounded-xl bg-purplePrimary text-xs font-semibold text-white">
             استعراض القائمات
           </button>
@@ -298,11 +297,11 @@
               <select id="showSortOrderInput"
                 class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary">
                 <option value="newest">من الأحدث (الافتراضي)</option>
-                <option value="oldest">من الأقدم</option>
+                <option value="oldest">من الأقدم (جلب كامل القائمة من 1)</option>
               </select>
             </div>
 
-            <div class="md:col-span-2">
+            <div>
               <label class="block text-xs text-purpleLight mb-1">إظهار الفيديوهات المنشورة خلال</label>
               <select id="showMaxAgeInput"
                 class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary">
@@ -314,12 +313,32 @@
               </select>
             </div>
 
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">أقل مدة (دقائق)</label>
+                <input id="showMinDurationInput" type="number" min="0" step="1" placeholder="مثال: 5"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">أقصى مدة (دقائق)</label>
+                <input id="showMaxDurationInput" type="number" min="0" step="1" placeholder="مثال: 60"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+            </div>
+
             <div class="md:col-span-2 flex items-center justify-between gap-3 pt-1">
-              <span id="addShowStatus" class="text-xs text-purpleLight"></span>
-              <button type="submit" id="addShowBtn"
-                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
-                + حفظ وجلب الحلقات
-              </button>
+              <label class="flex items-center gap-2 text-xs text-purpleLight cursor-pointer select-none">
+                <input id="showInHomeInput" type="checkbox" checked
+                  class="rounded border-purple-500/40 bg-bgMain text-purplePrimary focus:ring-purplePrimary" />
+                <span>إظهار فيديوهات هذه القناة/القائمة في الصفحة الرئيسية</span>
+              </label>
+              <div class="flex items-center gap-3">
+                <span id="addShowStatus" class="text-xs text-purpleLight"></span>
+                <button type="submit" id="addShowBtn"
+                  class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
+                  + حفظ وجلب الحلقات
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -357,6 +376,19 @@
               </div>
             </div>
 
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">أقل مدة (دقائق)</label>
+                <input id="customMinDurationInput" type="number" min="0" step="1" placeholder="مثال: 5"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+              <div>
+                <label class="block text-xs text-purpleLight mb-1">أقصى مدة (دقائق)</label>
+                <input id="customMaxDurationInput" type="number" min="0" step="1" placeholder="مثال: 60"
+                  class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+              </div>
+            </div>
+
             <div>
               <label class="block text-xs text-purpleLight mb-1">روابط فيديوهات / قوائم / قنوات (مع اسم برنامج اختياري للقناة) *</label>
               <textarea id="customListUrlsInput" rows="5" required placeholder="https://youtu.be/xxxxx&#10;https://www.youtube.com/playlist?list=PLxxxx&#10;https://www.youtube.com/@handle | اسم البرنامج المخصص&#10;https://www.youtube.com/@another_channel"
@@ -364,11 +396,18 @@
             </div>
 
             <div class="flex items-center justify-between gap-3">
-              <span id="addCustomListStatus" class="text-xs text-purpleLight"></span>
-              <button type="submit" id="addCustomListBtn"
-                class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
-                + حفظ القائمة المخصصة
-              </button>
+              <label class="flex items-center gap-2 text-xs text-purpleLight cursor-pointer select-none">
+                <input id="customListInHomeInput" type="checkbox" checked
+                  class="rounded border-purple-500/40 bg-bgMain text-purplePrimary focus:ring-purplePrimary" />
+                <span>إظهار فيديوهات هذه القائمة في الصفحة الرئيسية</span>
+              </label>
+              <div class="flex items-center gap-3">
+                <span id="addCustomListStatus" class="text-xs text-purpleLight"></span>
+                <button type="submit" id="addCustomListBtn"
+                  class="px-5 py-2.5 rounded-xl bg-purplePrimary hover:bg-purple-500 transition text-xs font-semibold text-white">
+                  + حفظ القائمة المخصصة
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -429,7 +468,7 @@
               <select id="editSortOrder"
                 class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary">
                 <option value="newest">من الأحدث</option>
-                <option value="oldest">من الأقدم</option>
+                <option value="oldest">من الأقدم (جلب كامل القائمة من 1)</option>
               </select>
             </div>
           </div>
@@ -459,6 +498,25 @@
             <option value="365">آخر سنة</option>
           </select>
         </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-purpleLight mb-1">أقل مدة (دقائق)</label>
+            <input id="editMinDuration" type="number" min="0" step="1" placeholder="بدون حد"
+              class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+          </div>
+          <div>
+            <label class="block text-xs text-purpleLight mb-1">أقصى مدة (دقائق)</label>
+            <input id="editMaxDuration" type="number" min="0" step="1" placeholder="بدون حد"
+              class="w-full rounded-xl bg-bgMain border border-purple-500/20 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-purplePrimary" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-purpleLight cursor-pointer select-none">
+          <input id="editShowInHome" type="checkbox"
+            class="rounded border-purple-500/40 bg-bgMain text-purplePrimary focus:ring-purplePrimary" />
+          <span>إظهار فيديوهات هذه القناة/القائمة في الصفحة الرئيسية</span>
+        </label>
 
         <div class="flex items-center justify-between pt-2">
           <button type="button" id="restoreHiddenBtn" class="text-xs text-purpleLight hover:underline">
@@ -516,6 +574,7 @@
     let progressMap = {};
     let watchLogs = [];
     let activeCategory = "ALL";
+    let activeHomeCategory = "ALL";
     let activeStatRange = "week";
     let selectedShowId = null;
     let returnToShowIdAfterEdit = null;
@@ -524,6 +583,7 @@
 
     let sessionInProgressOrder = [];
     let sessionUnstartedOrder = [];
+    let sessionHomeFeedIds = null; // يحفظ ترتيب الرئيسية ولا يتغير إلا عند فتح التطبيق أو إتمام فيديو وإغلاق المشغّل
 
     let searchPool = [];
     let lastSearchQuery = "";
@@ -581,6 +641,7 @@
       const ids = shows.map(s => s.id);
       sessionInProgressOrder = shuffleArray(ids);
       sessionUnstartedOrder = shuffleArray(ids);
+      sessionHomeFeedIds = null;
     }
 
     function getBestThumbnailUrl(thumbs, videoId = "") {
@@ -724,6 +785,7 @@
         hasCheckedDailySync = false;
         sessionInProgressOrder = [];
         sessionUnstartedOrder = [];
+        sessionHomeFeedIds = null;
         loginView.classList.remove("hidden");
         appShell.classList.add("hidden");
       }
@@ -772,7 +834,8 @@
       }
     }
 
-    function refreshAllViews() {
+    function refreshAllViews({ rebuildHomeOrder = false } = {}) {
+      if (rebuildHomeOrder) sessionHomeFeedIds = null;
       ensureSessionHomeOrders();
       renderHomeFeed();
       renderCategoryFilters();
@@ -806,7 +869,7 @@
         regenerateHomeRandomOrders();
       }
 
-      refreshAllViews();
+      refreshAllViews({ rebuildHomeOrder: reshuffleHome });
     }
 
     window.switchTab = function(tabName) {
@@ -853,6 +916,15 @@
       return `${m}:${s < 10 ? "0" : ""}${s}`;
     }
 
+    function parseDurationLabelToSeconds(label) {
+      if (!label) return null;
+      const parts = String(label).trim().split(":").map(Number);
+      if (parts.some(Number.isNaN)) return null;
+      if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+      if (parts.length === 2) return parts[0] * 60 + parts[1];
+      return null;
+    }
+
     async function enrichEpisodesWithDurations(episodes) {
       const apiKey = APP_CONFIG.youtubeApiKey;
       if (!apiKey) return episodes;
@@ -895,21 +967,34 @@
       return Boolean(progressMap[videoId]?.hiddenFromList);
     }
 
-    function getFilteredEpisodesByAge(episodes, maxAgeDays) {
-      const days = Number(maxAgeDays || 0);
-      if (!days) return episodes || [];
-      const cutoff = Date.now() - days * 86400000;
-      return (episodes || []).filter(ep => {
-        if (!ep.publishedAt) return true;
-        const pubTime = new Date(ep.publishedAt).getTime();
-        if (Number.isNaN(pubTime)) return true;
-        return pubTime >= cutoff;
+    function isShowShownInHome(show) {
+      return show.showInHome !== false;
+    }
+
+    function getFilteredEpisodes(show) {
+      const days = Number(show.maxAgeDays || 0);
+      const cutoff = days ? Date.now() - days * 86400000 : 0;
+      const minSec = Number(show.minDurationMins || 0) > 0 ? Number(show.minDurationMins) * 60 : 0;
+      const maxSec = Number(show.maxDurationMins || 0) > 0 ? Number(show.maxDurationMins) * 60 : 0;
+
+      return (show.episodes || []).filter(ep => {
+        if (days && ep.publishedAt) {
+          const pubTime = new Date(ep.publishedAt).getTime();
+          if (!Number.isNaN(pubTime) && pubTime < cutoff) return false;
+        }
+        if (minSec || maxSec) {
+          const durSec = parseDurationLabelToSeconds(ep.durationLabel);
+          if (durSec !== null) {
+            if (minSec && durSec < minSec) return false;
+            if (maxSec && durSec > maxSec) return false;
+          }
+        }
+        return true;
       });
     }
 
     function getOrderedEpisodesForShow(show) {
-      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
-        .filter(ep => !isVideoHidden(ep.videoId));
+      let list = getFilteredEpisodes(show).filter(ep => !isVideoHidden(ep.videoId));
 
       if (show.sourceType === "custom") {
         return list;
@@ -927,8 +1012,7 @@
     }
 
     function getNextUncompletedEpisodeForShow(show) {
-      let list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
-        .filter(ep => !isVideoHidden(ep.videoId));
+      let list = getFilteredEpisodes(show).filter(ep => !isVideoHidden(ep.videoId));
 
       if (show.sourceType !== "custom" && show.sortOrder === "oldest") {
         list = [...list].reverse();
@@ -937,27 +1021,18 @@
       return list.find(ep => !isVideoCompleted(ep.videoId)) || null;
     }
 
-    // إرجاع الفيديوهات غير المكتملة التي بدأت مشاهدتها من القناة/القائمة
     function getStartedUncompletedEpisodesForShow(show) {
-      const list = getFilteredEpisodesByAge(show.episodes, show.maxAgeDays)
-        .filter(ep => !isVideoHidden(ep.videoId));
-
+      const list = getFilteredEpisodes(show).filter(ep => !isVideoHidden(ep.videoId));
       return list.filter(ep => {
         const pct = getVideoPercent(ep.videoId);
         return pct > 0 && !isVideoCompleted(ep.videoId);
       });
     }
 
-    // الرئيسية: فيديو غير مكتمل واحد لكل قناة/قائمة؛ لا يظهر فيديو مكتمل لنفس القناة/القائمة ما دام لها فيديو غير مكتمل
-    function renderHomeFeed() {
-      const grid = document.getElementById("homeFeedGrid");
-      const empty = document.getElementById("emptyHomeFeedState");
-      const countEl = document.getElementById("homeFeedCount");
-      if (!grid || !empty) return;
-
+    function buildHomeFeedEntries() {
       ensureSessionHomeOrders();
-
-      const showsById = new Map(shows.map(s => [s.id, s]));
+      const homeShows = shows.filter(isShowShownInHome);
+      const showsById = new Map(homeShows.map(s => [s.id, s]));
       const representedShowIds = new Set();
       const seenVideoIds = new Set();
 
@@ -995,21 +1070,75 @@
         }
       }
 
-      const unstartedEntries = shuffleArray(unstartedRaw);
-      const entries = [...inProgressEntries, ...unstartedEntries];
+      return [...inProgressEntries, ...shuffleArray(unstartedRaw)];
+    }
 
-      if (countEl) {
-        countEl.textContent = `${inProgressEntries.length} قيد المشاهدة • ${unstartedEntries.length} جديد`;
+    function renderHomeCategoryFilters(allEntries) {
+      const cats = ["ALL", ...new Set(allEntries.map(e => e.show.category).filter(Boolean))];
+      if (activeHomeCategory !== "ALL" && !cats.includes(activeHomeCategory)) {
+        activeHomeCategory = "ALL";
+      }
+      const container = document.getElementById("homeCategoryFilters");
+      container.innerHTML = cats.map(c => {
+        const active = c === activeHomeCategory;
+        return `<button data-cat="${escapeAttr(c)}" class="home-cat-pill whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+          active ? "bg-purplePrimary text-white" : "bg-bgCard text-purpleLight/70 hover:text-white border border-purple-500/15"
+        }">${c === "ALL" ? "الكل" : escapeAttr(c)}</button>`;
+      }).join("");
+
+      container.querySelectorAll(".home-cat-pill").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeHomeCategory = btn.dataset.cat;
+          renderHomeFeed();
+        });
+      });
+    }
+
+    function renderHomeFeed() {
+      const grid = document.getElementById("homeFeedGrid");
+      const empty = document.getElementById("emptyHomeFeedState");
+      const countEl = document.getElementById("homeFeedCount");
+      if (!grid || !empty) return;
+
+      const freshEntries = buildHomeFeedEntries();
+      const entryMap = new Map(freshEntries.map(e => [e.episode.videoId, e]));
+
+      if (!sessionHomeFeedIds) {
+        sessionHomeFeedIds = freshEntries.map(e => e.episode.videoId);
       }
 
-      if (entries.length === 0) {
+      // الحفاظ على الترتيب المثبت وإزالة أي فيديو أُخفي أو اكتمل
+      const orderedEntries = [];
+      const usedIds = new Set();
+      for (const vid of sessionHomeFeedIds) {
+        const item = entryMap.get(vid);
+        if (item && !isVideoHidden(vid) && !isVideoCompleted(vid)) {
+          orderedEntries.push(item);
+          usedIds.add(vid);
+        }
+      }
+      sessionHomeFeedIds = orderedEntries.map(e => e.episode.videoId);
+
+      renderHomeCategoryFilters(orderedEntries);
+
+      const visibleEntries = activeHomeCategory === "ALL"
+        ? orderedEntries
+        : orderedEntries.filter(e => e.show.category === activeHomeCategory);
+
+      const startedCount = visibleEntries.filter(e => e.isStarted).length;
+      const newCount = visibleEntries.length - startedCount;
+      if (countEl) {
+        countEl.textContent = `${startedCount} قيد المشاهدة • ${newCount} جديد`;
+      }
+
+      if (visibleEntries.length === 0) {
         grid.innerHTML = "";
         empty.classList.remove("hidden");
         return;
       }
 
       empty.classList.add("hidden");
-      grid.innerHTML = entries.map(({ show, episode, isStarted }) => {
+      grid.innerHTML = visibleEntries.map(({ show, episode, isStarted }) => {
         const pct = getVideoPercent(episode.videoId);
         const displayName = episode.customProgramName || show.name;
         const thumbSrc = getBestThumbnailUrl(null, episode.videoId) || episode.thumbnail || "";
@@ -1023,7 +1152,7 @@
           <div data-home-video-id="${escapeAttr(episode.videoId)}" class="panel rounded-2xl overflow-hidden hover:border-purplePrimary/50 transition flex flex-col">
             <div class="relative aspect-video bg-black cursor-pointer" onclick="playFromPayload('${encShow}', '${encEp}')">
               <img src="${escapeAttr(thumbSrc)}" onerror="handleThumbError(this, '${escapeAttr(episode.videoId)}')" loading="lazy" class="w-full h-full object-cover" />
-              <button type="button" title="إخفاء الفيديو والانتقال للتالي"
+              <button type="button" title="إخفاء الفيديو"
                 onclick="event.stopPropagation(); hideVideoFromList('${escapeAttr(episode.videoId)}')"
                 class="absolute top-2 left-2 z-10 w-7 h-7 rounded-full bg-bgMain/90 hover:bg-rose-600 text-white text-xs flex items-center justify-center border border-white/15 transition">
                 ✕
@@ -1101,7 +1230,8 @@
       return uploadsId;
     }
 
-    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "", existingEpisodes = [], customProgramName = "") {
+    // جلب كامل القائمة عند طلب "من الأقدم" حتى نصل للفيديو 1 وطالع
+    async function fetchEpisodesByPlaylistId(playlistId, titleFilter = "", existingEpisodes = [], customProgramName = "", fetchAllPages = false) {
       const apiKey = APP_CONFIG.youtubeApiKey;
       const existingDurationById = {};
       for (const item of (existingEpisodes || [])) {
@@ -1110,11 +1240,22 @@
         }
       }
 
-      const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50&key=${apiKey}`);
-      const plData = await plRes.json();
-      if (plData.error) throw new Error(plData.error.message);
+      let allItems = [];
+      let pageToken = "";
+      let guard = 0;
 
-      let episodes = (plData.items || [])
+      do {
+        const tokenParam = pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "";
+        const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${encodeURIComponent(playlistId)}&maxResults=50${tokenParam}&key=${apiKey}`);
+        const plData = await plRes.json();
+        if (plData.error) throw new Error(plData.error.message);
+
+        allItems = allItems.concat(plData.items || []);
+        pageToken = fetchAllPages ? (plData.nextPageToken || "") : "";
+        guard++;
+      } while (pageToken && guard < 20);
+
+      let episodes = allItems
         .filter(item => item.snippet?.resourceId?.videoId && item.snippet.title !== "Private video" && item.snippet.title !== "Deleted video")
         .map(item => {
           const vid = item.snippet.resourceId.videoId;
@@ -1134,7 +1275,7 @@
       }
 
       if (episodes.length === 0) {
-        throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في آخر الفيديوهات.` : "لا توجد فيديوهات متاحة.");
+        throw new Error(titleFilter ? `لم يتم العثور على حلقات تحتوي على "${titleFilter}" في الفيديوهات.` : "لا توجد فيديوهات متاحة.");
       }
 
       return await enrichEpisodesWithDurations(episodes);
@@ -1221,7 +1362,7 @@
             ? `https://www.youtube.com/${targetPart}`
             : targetPart;
           const playlistId = await resolvePlaylistIdFromUrl(normalizedUrl);
-          const plEpisodes = await fetchEpisodesByPlaylistId(playlistId, "", [], programName);
+          const plEpisodes = await fetchEpisodesByPlaylistId(playlistId, "", [], programName, true);
           for (const ep of plEpisodes) {
             registerEpisode(ep, programName);
           }
@@ -1403,14 +1544,17 @@
       const uncompletedLimit = Math.max(1, Number(document.getElementById("showUncompletedLimitInput").value || 3));
       const sortOrder = document.getElementById("showSortOrderInput").value || "newest";
       const maxAgeDays = Number(document.getElementById("showMaxAgeInput").value || 0);
+      const minDurationMins = Math.max(0, Number(document.getElementById("showMinDurationInput").value || 0));
+      const maxDurationMins = Math.max(0, Number(document.getElementById("showMaxDurationInput").value || 0));
+      const showInHome = document.getElementById("showInHomeInput").checked;
       const statusEl = document.getElementById("addShowStatus");
       const btn = document.getElementById("addShowBtn");
 
       btn.disabled = true;
-      statusEl.textContent = "جاري جلب الفيديوهات من يوتيوب...";
+      statusEl.textContent = sortOrder === "oldest" ? "جاري جلب كامل القائمة من أقدم فيديو..." : "جاري جلب الفيديوهات من يوتيوب...";
       try {
         const playlistId = await resolvePlaylistIdFromUrl(url);
-        const episodes = await fetchEpisodesByPlaylistId(playlistId, filterKeyword, []);
+        const episodes = await fetchEpisodesByPlaylistId(playlistId, filterKeyword, [], "", sortOrder === "oldest");
         const newShow = {
           name,
           category,
@@ -1421,6 +1565,9 @@
           uncompletedLimit,
           sortOrder,
           maxAgeDays,
+          minDurationMins,
+          maxDurationMins,
+          showInHome,
           episodes,
           updatedAt: Date.now()
         };
@@ -1430,8 +1577,9 @@
         e.target.reset();
         document.getElementById("showUncompletedLimitInput").value = "3";
         document.getElementById("showSortOrderInput").value = "newest";
+        document.getElementById("showInHomeInput").checked = true;
         statusEl.textContent = `تمت إضافة "${name}" (${episodes.length} حلقة) بنجاح!`;
-        refreshAllViews();
+        refreshAllViews({ rebuildHomeOrder: true });
       } catch (err) {
         statusEl.textContent = "خطأ: " + err.message;
       } finally {
@@ -1445,6 +1593,9 @@
       const name = document.getElementById("customListNameInput").value.trim();
       const category = document.getElementById("customListCategoryInput").value.trim();
       const maxAgeDays = Number(document.getElementById("customListMaxAgeInput").value || 0);
+      const minDurationMins = Math.max(0, Number(document.getElementById("customMinDurationInput").value || 0));
+      const maxDurationMins = Math.max(0, Number(document.getElementById("customMaxDurationInput").value || 0));
+      const showInHome = document.getElementById("customListInHomeInput").checked;
       const rawUrls = document.getElementById("customListUrlsInput").value;
       const statusEl = document.getElementById("addCustomListStatus");
       const btn = document.getElementById("addCustomListBtn");
@@ -1462,6 +1613,9 @@
           category,
           sourceType: "custom",
           maxAgeDays,
+          minDurationMins,
+          maxDurationMins,
+          showInHome,
           episodes,
           updatedAt: Date.now()
         };
@@ -1469,8 +1623,9 @@
         shows.unshift({ id: docRef.id, ...newList });
 
         e.target.reset();
+        document.getElementById("customListInHomeInput").checked = true;
         statusEl.textContent = `تم حفظ القائمة "${name}" وتجميع ${episodes.length} فيديو بنجاح!`;
-        refreshAllViews();
+        refreshAllViews({ rebuildHomeOrder: true });
       } catch (err) {
         statusEl.textContent = "خطأ: " + err.message;
       } finally {
@@ -1492,7 +1647,13 @@
           }
           if (!pid) continue;
 
-          const episodes = await fetchEpisodesByPlaylistId(pid, show.filterKeyword || "", show.episodes || []);
+          const episodes = await fetchEpisodesByPlaylistId(
+            pid,
+            show.filterKeyword || "",
+            show.episodes || [],
+            "",
+            show.sortOrder === "oldest"
+          );
           show.episodes = episodes;
           show.updatedAt = Date.now();
           await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show);
@@ -1708,6 +1869,7 @@
       switchTab("show-detail");
     };
 
+    // إخفاء الفيديو من الرئيسية دون تغيير ترتيب باقي البطاقات
     window.hideVideoFromList = async function(videoId) {
       if (!currentUser) return;
       const prev = progressMap[videoId] || { seconds: 0, duration: 1, percent: 0, completed: false };
@@ -1724,7 +1886,16 @@
       const homeCard = document.querySelector(`#homeFeedGrid [data-home-video-id="${videoId}"]`);
       if (homeCard) homeCard.remove();
 
-      renderHomeFeed();
+      if (Array.isArray(sessionHomeFeedIds)) {
+        sessionHomeFeedIds = sessionHomeFeedIds.filter(id => id !== videoId);
+      }
+
+      const countEl = document.getElementById("homeFeedCount");
+      if (countEl) {
+        const remainingCards = document.querySelectorAll("#homeFeedGrid [data-home-video-id]").length;
+        countEl.textContent = `${remainingCards} فيديو في الرئيسية`;
+      }
+
       renderShowsGrid();
       await setDoc(doc(db, `users/${currentUser.uid}/progress/${videoId}`), updated).catch(() => {});
     };
@@ -1764,6 +1935,9 @@
       document.getElementById("editShowName").value = show.name || "";
       document.getElementById("editShowCategory").value = show.category || "";
       document.getElementById("editShowMaxAge").value = String(show.maxAgeDays || 0);
+      document.getElementById("editMinDuration").value = show.minDurationMins ? String(show.minDurationMins) : "";
+      document.getElementById("editMaxDuration").value = show.maxDurationMins ? String(show.maxDurationMins) : "";
+      document.getElementById("editShowInHome").checked = isShowShownInHome(show);
 
       if (show.sourceType === "custom") {
         document.getElementById("editYoutubeFields").classList.add("hidden");
@@ -1787,8 +1961,7 @@
             await setDoc(doc(db, `users/${currentUser.uid}/progress/${ep.videoId}`), progressMap[ep.videoId]).catch(() => {});
           }
         }
-        renderHomeFeed();
-        renderShowsGrid();
+        refreshAllViews({ rebuildHomeOrder: true });
         if (selectedShowId === show.id) openShowDetail(show.id);
         alert("تمت إعادة إظهار جميع الفيديوهات المخفية لهذه القائمة.");
       };
@@ -1822,6 +1995,9 @@
         show.name = document.getElementById("editShowName").value.trim();
         show.category = document.getElementById("editShowCategory").value.trim();
         show.maxAgeDays = Number(document.getElementById("editShowMaxAge").value || 0);
+        show.minDurationMins = Math.max(0, Number(document.getElementById("editMinDuration").value || 0));
+        show.maxDurationMins = Math.max(0, Number(document.getElementById("editMaxDuration").value || 0));
+        show.showInHome = document.getElementById("editShowInHome").checked;
 
         if (show.sourceType === "custom") {
           let kept = (show.episodes || []).filter(ep => !pendingRemovedCustomIds.has(ep.videoId));
@@ -1842,19 +2018,21 @@
         } else {
           const newUrl = document.getElementById("editShowUrl").value.trim();
           const newFilter = document.getElementById("editShowFilter").value.trim();
+          const newSortOrder = document.getElementById("editSortOrder").value || "newest";
           show.uncompletedLimit = Math.max(1, Number(document.getElementById("editUncompletedLimit").value || 3));
-          show.sortOrder = document.getElementById("editSortOrder").value || "newest";
 
           const urlChanged = newUrl && newUrl !== show.url;
           const filterChanged = newFilter !== (show.filterKeyword || "");
+          const sortChangedToOldest = newSortOrder === "oldest" && show.sortOrder !== "oldest";
 
           show.url = newUrl || show.url;
           show.filterKeyword = newFilter;
+          show.sortOrder = newSortOrder;
 
-          if (urlChanged || filterChanged) {
+          if (urlChanged || filterChanged || sortChangedToOldest) {
             const pid = await resolvePlaylistIdFromUrl(show.url);
             show.playlistId = pid;
-            show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter, show.episodes || []);
+            show.episodes = await fetchEpisodesByPlaylistId(pid, newFilter, show.episodes || [], "", newSortOrder === "oldest");
           } else if (show.episodes?.length) {
             show.episodes = await enrichEpisodesWithDurations(show.episodes);
           }
@@ -1864,7 +2042,7 @@
         await setDoc(doc(db, `users/${currentUser.uid}/shows/${show.id}`), show);
 
         closeEditShowModal();
-        refreshAllViews();
+        refreshAllViews({ rebuildHomeOrder: true });
 
         if (targetShowId) {
           openShowDetail(targetShowId);
@@ -2011,9 +2189,11 @@
       }
     }
 
+    // إعادة ترتيب الرئيسية فقط إذا اكتمل الفيديو وأُغلق المشغّل
     window.closePlayerModal = async function() {
       stopTrackingTimers();
-      const wasCompleted = Boolean(activeVideo && isVideoCompleted(activeVideo.episode.videoId));
+      const finishedVideoId = activeVideo?.episode?.videoId || null;
+      const wasCompleted = Boolean(finishedVideoId && isVideoCompleted(finishedVideoId));
       await flushToFirestore(wasCompleted).catch(() => {});
 
       if (ytPlayer) {
@@ -2027,6 +2207,10 @@
       const modal = document.getElementById("playerModal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
+
+      if (wasCompleted) {
+        sessionHomeFeedIds = null;
+      }
 
       renderHomeFeed();
       renderShowsGrid();
@@ -2064,6 +2248,15 @@
       return "الكل";
     }
 
+    function getDurationFilterLabel(minMins, maxMins) {
+      const minD = Number(minMins || 0);
+      const maxD = Number(maxMins || 0);
+      if (minD && maxD) return `${minD}–${maxD} د`;
+      if (minD) return `≥ ${minD} د`;
+      if (maxD) return `≤ ${maxD} د`;
+      return "";
+    }
+
     function renderManageList() {
       const list = document.getElementById("manageShowsList");
       if (shows.length === 0) {
@@ -2073,6 +2266,8 @@
       list.innerHTML = shows.map(s => {
         const isCustom = s.sourceType === "custom";
         const badge = isCustom ? "قائمة مخصصة" : "يوتيوب";
+        const homeBadge = isShowShownInHome(s) ? "في الرئيسية" : "مخفي من الرئيسية";
+        const durLabel = getDurationFilterLabel(s.minDurationMins, s.maxDurationMins);
         const visibleCount = getOrderedEpisodesForShow(s).length;
         const extraMeta = isCustom
           ? `${visibleCount} فيديو • المدة: ${getAgeLabel(s.maxAgeDays)}`
@@ -2085,9 +2280,11 @@
                 ${escapeAttr(s.name)}
                 <span class="text-xs font-normal text-purpleLight">(${escapeAttr(s.category)})</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-purplePrimary/15 text-purpleLight mr-1">${badge}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${isShowShownInHome(s) ? "bg-emerald-500/15 text-emerald-300" : "bg-white/10 text-purpleLight/60"} mr-1">${homeBadge}</span>
               </p>
               <p class="text-xs text-purpleLight/60">
                 ${escapeAttr(extraMeta)}
+                ${durLabel ? ` • مدة: ${escapeAttr(durLabel)}` : ""}
                 ${s.filterKeyword ? ` • فلتر: "${escapeAttr(s.filterKeyword)}"` : ""}
               </p>
             </div>
@@ -2111,7 +2308,7 @@
       shows = shows.filter(s => s.id !== showId);
       sessionInProgressOrder = sessionInProgressOrder.filter(id => id !== showId);
       sessionUnstartedOrder = sessionUnstartedOrder.filter(id => id !== showId);
-      refreshAllViews();
+      refreshAllViews({ rebuildHomeOrder: true });
     };
 
     document.querySelectorAll(".range-btn").forEach(btn => {
