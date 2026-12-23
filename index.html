@@ -2082,17 +2082,36 @@
       await loadYouTubeIframeApiOnce();
       if (!isPlayerOpen || !activeVideo || activeVideo.episode.videoId !== episode.videoId) return;
 
+      const loadTimeout = setTimeout(() => {
+        if (isPlayerOpen && document.getElementById("playerProgressText")?.textContent.includes("تجهيز")) {
+          document.getElementById("playerProgressText").textContent =
+            "تأخر تحميل المشغّل — جرّبي إيقاف مانع الإعلانات/VPN أو إعادة الفتح";
+        }
+      }, 8000);
+
       ytPlayer = new window.YT.Player("ytPlayerDynamic", {
         videoId: episode.videoId,
         width: "100%",
         height: "100%",
-        playerVars: { autoplay: 1, start: startSeconds, rel: 0 },
+        playerVars: {
+          autoplay: 1,
+          playsinline: 1,
+          start: startSeconds,
+          rel: 0,
+          origin: window.location.origin
+        },
         events: {
           onReady: () => {
+            clearTimeout(loadTimeout);
             document.getElementById("playerProgressText").textContent = "جاهز للتشغيل • مزامنة كل 5 دقائق";
+          },
+          onError: (e) => {
+            clearTimeout(loadTimeout);
+            document.getElementById("playerProgressText").textContent = `تعذر تشغيل الفيديو (رمز الخطأ: ${e.data})`;
           },
           onStateChange: async (event) => {
             if (event.data === window.YT.PlayerState.PLAYING) {
+              clearTimeout(loadTimeout);
               lastLocalTickAt = Date.now();
               startTrackingTimers();
             } else {
@@ -2105,7 +2124,6 @@
         }
       });
     };
-
     function startTrackingTimers() {
       stopTrackingTimers();
       localTickTimer = setInterval(() => {
